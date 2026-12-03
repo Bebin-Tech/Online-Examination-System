@@ -71,8 +71,8 @@ export function AuthPage({ mode }) {
         useToasts.getState().add('Account created. Sign in to get started.');
         navigate('/login', { replace: true });
       } else if (mode === 'forgot') {
-        await post('/auth/forgot-password', values);
-        setSent(true);
+        const recovery = await post('/auth/forgot-password', values);
+        setSent(recovery?.delivery || 'email');
       } else {
         await post('/auth/reset-password', { ...values, token: resetToken });
         useSession.getState().clear();
@@ -119,8 +119,9 @@ export function AuthPage({ mode }) {
             </Alert>
           ) : sent ? (
             <Alert tone="success">
-              If this email belongs to an active account, a reset link will be sent. Check your
-              inbox and spam folder.{' '}
+              {sent === 'administrator'
+                ? 'Contact your examination administrator to verify your identity and receive a password reset link. Automatic email is not configured for this site.'
+                : 'If this email belongs to an active account, a reset link will be sent. Check your inbox and spam folder.'}{' '}
               <Link className="text-link" to="/login">
                 Return to sign in
               </Link>

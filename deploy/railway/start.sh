@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
 umask 077
+case "${RUN_WORKERS:-}" in
+    true|false) ;;
+    *) echo 'RUN_WORKERS must be true or false.' >&2; exit 1 ;;
+esac
 case "${PORT:-}" in
     ''|*[!0-9]*) echo 'Invalid listening port.' >&2; exit 1 ;;
 esac

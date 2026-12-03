@@ -72,6 +72,13 @@ final class AuthController
         $data = $request->json();
         Validator::only($data, ['email']);
         $this->auth->forgotPassword(Validator::email($data['email'] ?? null), $request->ip());
+        if ($request->config->string('MAIL_TRANSPORT') === 'manual') {
+            return new Response(
+                ['delivery' => 'administrator'],
+                'Contact the examination administrator to verify your identity and receive a reset link.',
+                202
+            );
+        }
         return new Response(null, 'If an active account exists, password reset instructions will be sent.', 202);
     }
 

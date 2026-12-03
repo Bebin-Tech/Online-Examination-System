@@ -137,6 +137,10 @@ final class AuthService
     {
         $this->limiter->consume('reset:ip:' . $ip, $this->config->integer('RESET_IP_LIMIT', 20, 1, 1000));
         $this->limiter->consume('reset:account:' . $email, $this->config->integer('RESET_ACCOUNT_LIMIT', 5, 1, 100));
+        if ($this->config->string('MAIL_TRANSPORT') === 'manual') {
+            // Do not claim email delivery or issue inaccessible tokens. An operator verifies identity privately.
+            return;
+        }
         $token = bin2hex(random_bytes(32));
         $ttl = $this->config->integer('RESET_TTL_SECONDS', 1800, 300, 3600);
         $send = $this->database->transaction(function (PDO $pdo) use ($email, $token, $ttl): bool {

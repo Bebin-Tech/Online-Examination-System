@@ -77,8 +77,8 @@ try {
     );
     $check(
         'mail',
-        $config->string('MAIL_TRANSPORT') === 'smtp' && $config->queuedResetDelivery(),
-        'Configure SMTP and queued reset delivery; verify the worker separately.'
+        in_array($config->string('MAIL_TRANSPORT'), ['smtp', 'resend', 'manual'], true),
+        'Configure verified operator recovery or network mail; test the selected recovery flow.'
     );
     $storage = $config->storageRoot();
     $resolvedStorage = realpath($storage);

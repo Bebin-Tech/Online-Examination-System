@@ -20,6 +20,7 @@ RUN composer dump-autoload --no-dev --classmap-authoritative --no-scripts \
     && rm -f bin/lint.php
 COPY database/schema.sql /srv/commerce/database/schema.sql
 COPY deploy/railway/edge.php /srv/commerce/platform/edge.php
+COPY deploy/railway/prepare.php /srv/commerce/platform/prepare.php
 COPY deploy/railway/index.php /srv/commerce/public/index.php
 COPY deploy/railway/install-schema.php ./bin/install-schema.php
 COPY deploy/railway/apache.conf /etc/apache2/sites-available/000-default.conf
@@ -30,6 +31,6 @@ COPY deploy/php.ini-production /usr/local/etc/php/conf.d/production.ini
 RUN printf 'Listen ${PORT}\n' > /etc/apache2/ports.conf \
     && chmod 755 /usr/local/bin/commerce-start /usr/local/bin/commerce-worker \
     && chown -R root:root /srv/commerce && chmod -R go-w /srv/commerce
-ENV PORT=8080 STORAGE_PATH=/data RESET_DELIVERY=queued APP_ENV=production
+ENV PORT=8080 STORAGE_PATH=/data RESET_DELIVERY=queued APP_ENV=production RUN_WORKERS=true
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/commerce-start"]

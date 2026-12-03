@@ -17,6 +17,9 @@ final class MailService
 
     public function passwordReset(string $email, string $token): void
     {
+        if ($this->config->string('MAIL_TRANSPORT') === 'manual') {
+            throw new RuntimeException('Automatic mail is not configured; use the verified operator recovery flow.');
+        }
         // A fragment avoids sending the reset token in HTTP access logs or referrers.
         $link = rtrim($this->config->string('FRONTEND_URL', 'http://localhost:5173'), '/')
             . '/reset-password#token=' . rawurlencode($token);
@@ -31,6 +34,10 @@ final class MailService
         $mail->Subject = 'Reset your Commerce Examinations password';
         $mail->Body = "Use this link within {$minutes} minutes to reset your password:\n\n{$link}\n\n"
             . "If you did not request a reset, ignore this email. Never share this link.\n";
+        if ($this->config->string('MAIL_TRANSPORT') === 'resend') {
+            (new ResendMailer($this->config))->send($email, $mail->Subject, $mail->Body, $token);
+            return;
+        }
         if ($this->config->string('MAIL_TRANSPORT', 'file') === 'file') {
             if ($this->config->isProduction()) {
                 throw new RuntimeException('File mail is disabled in production.');

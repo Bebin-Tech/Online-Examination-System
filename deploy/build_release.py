@@ -87,7 +87,7 @@ def build(args):
     (backend / 'public').mkdir()
     shutil.copyfile(ROOT / 'backend/public/index.php', backend / 'public/index.php')
     (backend / 'bin').mkdir()
-    for file in ['create-admin.php', 'dispatch-reset-mail.php', 'finalize-expired-attempts.php', 'init-env.php', 'prune-security-state.php']:
+    for file in ['create-admin.php', 'issue-reset-link.php', 'dispatch-reset-mail.php', 'finalize-expired-attempts.php', 'init-env.php', 'prune-security-state.php']:
         shutil.copyfile(ROOT / 'backend/bin' / file, backend / 'bin' / file)
     shutil.copyfile(ROOT / 'deploy/preflight.php', backend / 'bin/preflight.php')
     for directory in ['logs', 'mail', 'mail-queue', 'pdf']:

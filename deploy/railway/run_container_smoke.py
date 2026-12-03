@@ -29,7 +29,7 @@ def main():
         'MYSQL_USER': 'exam_app', 'MYSQL_PASSWORD': secrets.token_hex(24),
         'APP_ENV': 'production', 'JWT_SECRET': secrets.token_hex(32),
         'DB_HOST': mysql, 'DB_PORT': '3306', 'DB_DATABASE': 'commerce_qa', 'DB_USERNAME': 'exam_app',
-        'MAIL_TRANSPORT': 'smtp', 'SMTP_HOST': 'unused.example.test', 'RESET_DELIVERY': 'queued',
+        'MAIL_TRANSPORT': 'manual', 'RESET_DELIVERY': 'queued',
         'FRONTEND_URL': 'https://commerce-qa.vercel.app', 'CORS_ORIGINS': 'https://commerce-qa.vercel.app',
         'REGISTRATION_ENABLED': 'true', 'RAILWAY_EDGE_TRUST': '1',
         'RAILWAY_ENVIRONMENT_ID': str(uuid.uuid4()), 'PUBLIC_API_ORIGIN': 'https://commerce-qa.up.railway.app',
@@ -87,7 +87,7 @@ def main():
         created.append(('container', mysql))
         wait(lambda: docker('exec', '-e', 'MYSQL_PWD', mysql, 'mysql', '-uroot', '-Nse', 'SELECT 1', ok=False).returncode == 0)
         keys = ['APP_ENV', 'JWT_SECRET', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD',
-            'MAIL_TRANSPORT', 'SMTP_HOST', 'RESET_DELIVERY', 'FRONTEND_URL', 'CORS_ORIGINS', 'REGISTRATION_ENABLED',
+            'MAIL_TRANSPORT', 'RESET_DELIVERY', 'FRONTEND_URL', 'CORS_ORIGINS', 'REGISTRATION_ENABLED',
             'RAILWAY_EDGE_TRUST', 'RAILWAY_ENVIRONMENT_ID', 'PUBLIC_API_ORIGIN', 'RAILWAY_VOLUME_MOUNT_PATH']
         flags = [part for key in keys for part in ['-e', key]]
         docker('run', '-d', '--name', api, '--network', network, '-p', f'127.0.0.1:{port}:8080',
@@ -123,6 +123,18 @@ def main():
         status, _, logged = request('/api/v1/auth/login', 'POST', {'email': 'container@example.test', 'password': password})
         check(status == 200 and logged['success'], 'Real Student login')
         token = logged['data']['access_token']
+        status, _, recovery = request('/api/v1/auth/forgot-password', 'POST', {'email': 'container@example.test'})
+        check(status == 202 and recovery['data']['delivery'] == 'administrator', 'Current-plan operator recovery instructions')
+        status, _, absent = request('/api/v1/auth/forgot-password', 'POST', {'email': 'absent@example.test'})
+        check(status == 202 and absent == recovery, 'Operator recovery does not enumerate accounts')
+        env['RECOVERY_EMAIL'] = 'container@example.test'
+        env['RECOVERY_REASON'] = 'QA identity verified in isolated fixture'
+        issued = docker('exec', '-e', 'RECOVERY_EMAIL', '-e', 'RECOVERY_REASON', api, 'php',
+            '/srv/commerce/backend/bin/issue-reset-link.php', '--identity-verified')
+        import re
+        reset = re.search(r'#token=([a-f0-9]{64})', issued.stdout).group(1)
+        check(bool(reset), 'Private CLI issues a single-use recovery link')
+        # Keep the original session until after other checks; reset is exercised at the end.
         check(request('/api/v1/auth/me', headers={'Authorization': 'Bearer ' + token})[0] == 200, 'Bearer survives Apache rewrite')
         check(request('/api/v1/admin/stats', headers={'Authorization': 'Bearer ' + token})[0] == 403, 'Role boundary')
         status, _, logged = request('/api/v1/auth/login', 'POST', {'email': env['ADMIN_EMAIL'], 'password': env['ADMIN_PASSWORD']})
@@ -142,6 +154,11 @@ def main():
         wait(listening, 30)
         check(request('/api/v1/auth/me', headers={'Authorization': 'Bearer ' + token})[0] == 200, 'Session/database survive container restart')
         check(docker('exec', '--user', 'www-data', api, 'php', '-r', "echo file_get_contents('/data/restart-proof');").stdout == 'private-volume', 'Private volume survives container restart')
+        changed = secrets.token_hex(16)
+        recovery_body = {'token': reset, 'password': changed, 'password_confirmation': changed}
+        check(request('/api/v1/auth/reset-password', 'POST', recovery_body)[0] == 200, 'Operator link resets the password')
+        check(request('/api/v1/auth/reset-password', 'POST', recovery_body)[0] == 422, 'Operator link cannot be reused')
+        check(request('/api/v1/auth/me', headers={'Authorization': 'Bearer ' + token})[0] == 401, 'Recovery revokes old sessions')
         print(json.dumps({'success': True, 'checks': checks, 'image': 'commerce-api:railway-review',
             'database': 'isolated MySQL 8.0.46', 'external_smtp': 'not exercised', 'cleanup': 'owned fixtures removed in finally'}, indent=2))
     finally:
