@@ -4,9 +4,11 @@ The React frontend can run on Vercel. The current PHP API needs a separate PHP/M
 
 ## Current blockers
 
-Router v6 production dependency advisories remain unresolved. The owner explicitly requested v6, so changing to patched v7 needs approval and regression testing. The deployed PHP API's real HTTPS URL is also required. The build refuses missing/sample/local API settings and any production dependency findings; it does not publish a partially functioning examination system.
+The approved Router v7.18.7 migration resolves the previous Router findings; fresh audits report zero vulnerabilities. The deployed PHP API's real HTTPS URL and host credentials are still required. The build refuses missing/sample/local API settings and any production dependency findings; it does not publish a partially functioning examination system.
 
 ## Project settings
+
+The selected PHP/MySQL backend target is [Railway](RAILWAY.md). Its account login, approved service plan and real HTTPS API URL are prerequisites for connecting this frontend. The Router upgrade is complete; it is no longer a deployment blocker.
 
 Import Bebin-Tech/Online-Examination-System from GitHub into the existing Vercel account. Set the project name to online-examination-system and **Root Directory to frontend**. The checked-in frontend/vercel.json selects the custom build command, installs locked dependencies with npm ci and emits Vercel Build Output API v3 artifacts. Leave the Output Directory override unset. Use a supported Node version satisfying package.json, such as Node 24.
 

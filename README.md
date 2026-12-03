@@ -14,7 +14,7 @@ React 18 + Vite frontend, PHP 8.2 REST API, MySQL 8 database. Development procee
 - Phase 5: Admin frontend provides performance charts, exam/question authoring, CSV preview/import, filtered results with CSV/PDF exports, attempt review, and Student activation. See [docs/PHASE-5-ADMIN.md](docs/PHASE-5-ADMIN.md).
 - Phase 6: exam integrity warnings, scoped copy/cut/paste/context-menu controls, authenticated retry-safe event logging, and Admin activity counts are implemented. See [docs/PHASE-6-INTEGRITY.md](docs/PHASE-6-INTEGRITY.md).
 - Phase 7: PHPUnit auth/grading/timer tests, extended React timer tests, complete Postman collection, dependency-free replay, coverage map, and manual acceptance checklist are delivered. See [testing/README.md](testing/README.md) and [docs/PHASE-7-TESTING.md](docs/PHASE-7-TESTING.md).
-- Phases 0–7 are complete. Phase 8 supplies deployment tooling and operational documentation; live hosting is pending. React Router v6 audit findings remain a production deployment gate.
+- Phases 0–7 are complete. Phase 8 supplies deployment tooling and operational documentation; live hosting is pending. The approved React Router v7 migration clears the previous Router dependency gate; hosting configuration and acceptance remain pending.
 
 ## Database quick start
 
@@ -84,7 +84,9 @@ The Postman collection contains 49 requests covering all 37 backend routes. Defa
 
 ## Deployment
 
-For the requested Vercel frontend target, see [Vercel deployment](docs/VERCEL.md). Set the Vercel project Root Directory to `frontend`. The PHP/MySQL API remains on a separate suitable host; its real HTTPS URL and remediation of Router advisories are required before publication.
+For the requested Vercel frontend target, see [Vercel deployment](docs/VERCEL.md). Set the Vercel project Root Directory to `frontend`. The PHP/MySQL API remains on a separate suitable host; its real HTTPS URL and completed host acceptance checks are required before publication.
+
+The approved Router v7.18.7 upgrade passes the full Student/Admin/integrity regression suite and clears the former npm audit findings. [Railway is selected for the backend](docs/RAILWAY.md), with a Docker PHP/Apache service, persistent private storage, supervised workers, and private MySQL 8. The current SMTP implementation requires Railway Pro; account sign-in and cost approval remain pending before live provisioning.
 
 Follow [the deployment guide](docs/DEPLOYMENT.md) for shared Apache hosting or an Nginx/PHP-FPM VPS. The release builder produces a private backend, a compiled public frontend, generated server configuration, and a SHA-256 manifest. It excludes local secrets, development dependencies, and test databases. A normal release fails if production dependency advisories remain; `--candidate` produces a clearly blocked review archive only.
 

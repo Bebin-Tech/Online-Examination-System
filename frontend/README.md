@@ -1,6 +1,6 @@
 # Commerce frontend — Phases 4–7
 
-React 18, React Router 6, Vite, Axios, Tailwind CSS, Zustand, React Hook Form/Zod, and Recharts. Complete source lives in `frontend/src`; no demo API responses or hard-coded credentials are used.
+React 18, React Router 7, Vite, Axios, Tailwind CSS, Zustand, React Hook Form/Zod, and Recharts. Complete source lives in `frontend/src`; no demo API responses or hard-coded credentials are used.
 
 ## Run locally
 
@@ -86,11 +86,11 @@ The default suite exercises Students. `--suite admin` bootstraps an isolated Adm
 
 Requirements: installed backend Composer dependencies, MySQL 8 binaries, PHP with PDO MySQL, Python 3.10+, and Chrome. Use `--browser msedge` for Edge. On other systems, pass `--php`, `--mysqld`, and `--mysql` binary paths; `--browser chromium` uses a Playwright-managed browser installed with `npx playwright install chromium`. Port 5173 must be free; the runner refuses to steal an existing server. `--hold` retains the verified preview until the printed stop-file path is created, then shuts the owned stack down.
 
-## Known dependency release gate
+## Router v7 migration and dependency checks
 
-The requested React Router **v6** line is preserved. The installed lockfile's `npm audit` reports two affected dependency entries: one high and one moderate, both from React Router; the offered upstream fix requires v7. This is a **production deployment blocker**, not a clean security audit. Do not run `npm audit fix --force` and silently change the requested architecture.
+The owner approved Router v7.18.7 to resolve the former v6 advisories. The v7 compatibility package preserves existing imports, and obsolete v6 future flags were removed. The root route supplies a HydrateFallback for v7's lazy initialization. React remains at version 18; this remains a client-rendered Vite SPA.
 
-Current app-level exposure is reduced: this is a client-rendered SPA with no SSR hydration, all links are fixed local application routes, login return destinations are validated, and initial path length/control characters are bounded before router construction. These mitigations do not remove the dependency findings or constitute an upstream fix. Revisit patched v6 availability, a reviewed backport, or an explicitly approved v7 migration before Phase 8 publication. Advisory details: [redirect normalization](https://github.com/advisories/GHSA-wrjc-x8rr-h8h6), [SSR deserialization](https://github.com/advisories/GHSA-337j-9hxr-rhxg), [tab-character redirect bypass](https://github.com/advisories/GHSA-7m2v-44vx-v55w), and [route matching ReDoS](https://github.com/advisories/GHSA-x8j4-g9rr-8j87).
+Fresh verification passed 66 component tests, 6 Vercel deployment tests, lint/build, all 31 Student/Admin/integrity browser scenarios, and 47 API collection requests/145 assertions. The production npm audit reports zero vulnerabilities. Existing safe-return validation, URL bounds and explicit empty SSR hydration data remain in place. Run audits on each release; a clean audit is time-specific and does not replace application/host testing.
 
 ## Examination activity — Phase 6
 

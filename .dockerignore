@@ -1,0 +1,16 @@
+**
+!backend/
+!backend/src/**
+!backend/routes/**
+!backend/templates/**
+!backend/public/index.php
+!backend/bootstrap.php
+!backend/composer.json
+!backend/composer.lock
+!backend/.env.example
+!backend/bin/**
+!database/
+!database/schema.sql
+!deploy/
+!deploy/railway/**
+!deploy/php.ini-production

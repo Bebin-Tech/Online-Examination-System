@@ -1,7 +1,7 @@
 import { createBrowserRouter, Link, Navigate, useRouteError } from 'react-router-dom';
 import { SessionBoundary, Protected, StudentOnly, AdminOnly } from './SessionBoundary';
 import { Layout } from '../components/Layout';
-import { Alert } from '../components/UI';
+import { Alert, Loading } from '../components/UI';
 import { Landing } from '../pages/Landing';
 import { AuthPage } from '../pages/Auth';
 
@@ -28,6 +28,7 @@ export function makeRouter() {
     [
       {
         element: <SessionBoundary />,
+        HydrateFallback: Loading,
         errorElement: <RouteError />,
         children: [
           { path: '/', element: <Landing /> },
@@ -127,6 +128,6 @@ export function makeRouter() {
       },
     ],
     // This SPA never consumes window.__staticRouterHydrationData or serialized SSR errors.
-    { hydrationData: {}, future: { v7_relativeSplatPath: true } },
+    { hydrationData: {} },
   );
 }

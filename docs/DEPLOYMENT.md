@@ -2,7 +2,7 @@
 
 ## Release gate
 
-Deploy only after production dependency audits, target preflight, database backup/restore rehearsal, real SMTP delivery, and the manual acceptance checklist pass. React Router v6 currently has production advisories; the upstream patched line is v7. Changing the requested major version requires the owner's decision and regression testing. Candidate archives are review artifacts and are never approved for publication.
+Deploy only after production dependency audits, target preflight, database backup/restore rehearsal, real SMTP delivery, and the manual acceptance checklist pass. The owner approved migration to React Router v7.18.7; the fresh npm audit reports no findings. Continue auditing every release. Candidate archives are review artifacts and are never approved for publication.
 
 PHP 8.2 reaches security end of life on 2026-12-31 ([PHP support schedule](https://www.php.net/supported-versions.php)); use patched 8.2.36 or later on that line now and plan a tested runtime upgrade before that date. MySQL must be 8, not an assumed-compatible MariaDB installation.
 
