@@ -1,0 +1,3 @@
+subject,difficulty,question,option_a,option_b,option_c,option_d,correct_option,explanation,marks,negative_marks
+Accountancy,easy,"Sales are INR 10,000 and cost of goods sold is INR 6,000. What is gross profit?","INR 4,000","INR 6,000","INR 10,000","INR 16,000",A,"Gross profit = sales minus cost of goods sold = INR 4,000.",,
+Banking,medium,"What is simple interest on INR 20,000 at 5% per year for two years? Ignore taxes and fees.","INR 1,000","INR 2,000","INR 2,050","INR 22,000",B,"Simple interest = 20,000 x 0.05 x 2 = INR 2,000.",2.00,0.25

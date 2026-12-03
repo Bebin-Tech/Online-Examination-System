@@ -1,0 +1,2 @@
+# Repository source is not a public web directory. Serve backend/public explicitly.
+Require all denied

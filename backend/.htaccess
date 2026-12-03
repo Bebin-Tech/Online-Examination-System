@@ -1,0 +1,3 @@
+# Defense in depth if backend/ is accidentally mounted as a web directory.
+# The intended document root remains backend/public only.
+Require all denied

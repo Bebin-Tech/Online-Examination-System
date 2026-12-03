@@ -1,0 +1,12 @@
+; Apply through the host's PHP configuration/FPM pool, not by exposing this file publicly.
+display_errors = Off
+display_startup_errors = Off
+log_errors = On
+expose_php = Off
+memory_limit = 256M
+max_execution_time = 60
+max_input_time = 30
+upload_max_filesize = 2M
+post_max_size = 3M
+cgi.fix_pathinfo = 0
+date.timezone = UTC

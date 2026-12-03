@@ -1,0 +1,10 @@
+Options -Indexes -MultiViews
+Require all granted
+DirectoryIndex index.php
+
+RewriteEngine On
+# Preserve Bearer headers under Apache/FastCGI configurations.
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+# Route every request through index.php; this directory contains no public assets.
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [QSA,L]
