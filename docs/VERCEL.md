@@ -1,0 +1,30 @@
+# Vercel frontend deployment
+
+The React frontend can run on Vercel. The current PHP API needs a separate PHP/MySQL host with persistent private storage and scheduled CLI workers. Vercel's PHP runtime is community-maintained, and Functions have read-only filesystems with temporary writable scratch space. Hosting this unchanged backend there would lose durable mail/security/log state and omit its worker arrangement. No backend rewrite or database replacement is implied by choosing Vercel.
+
+## Current blockers
+
+Router v6 production dependency advisories remain unresolved. The owner explicitly requested v6, so changing to patched v7 needs approval and regression testing. The deployed PHP API's real HTTPS URL is also required. The build refuses missing/sample/local API settings and any production dependency findings; it does not publish a partially functioning examination system.
+
+## Project settings
+
+Import Bebin-Tech/Online-Examination-System from GitHub into the existing Vercel account. Set the project name to online-examination-system and **Root Directory to frontend**. The checked-in frontend/vercel.json selects the custom build command, installs locked dependencies with npm ci and emits Vercel Build Output API v3 artifacts. Leave the Output Directory override unset. Use a supported Node version satisfying package.json, such as Node 24.
+
+Set VITE_API_BASE_URL to the actual public PHP API URL, including /api/v1, for each intended Vercel environment. This value is public and compiled into JavaScript. Never add database passwords, JWT secrets, SMTP credentials or the backend .env to Vercel frontend variables. The API must use a valid HTTPS certificate and be reachable from Students' browsers. No local Vite proxy exists in production.
+
+Configure the PHP host's FRONTEND_URL to the canonical Vercel domain (or custom domain) and CORS_ORIGINS to that exact origin. Do not whitelist every vercel.app domain. Add a specific trusted preview domain only when intentionally testing it. The backend must answer CORS preflights for Authorization and Content-Type, preserve bearer headers, expose existing download/retry headers, and run its private expiry/mail/prune jobs. See DEPLOYMENT.md for PHP/MySQL/SMTP configuration and preflight. Apply the backend host's TLS certificate and provision the empty schema/Admin before enabling registration.
+
+## Build, tests and routing
+
+From frontend run `npm run test:deploy`, `npm test`, `npm run lint`, and `npm run build`. A real Vercel build runs `npm run build:vercel`, which validates VITE_API_BASE_URL, checks production npm advisories, builds Vite and writes .vercel/output/config.json plus static assets. The generated CSP allows browser connections only to self and the configured API origin. It retains Recharts inline style support, blocks framing, and keeps HTML uncached while caching hashed assets. PHP/private/source paths are blocked. Frontend /api URLs return a JSON 503 rather than SPA HTML; actual Axios calls use the configured external API.
+
+After blockers are resolved, deploy from the Git-linked Vercel project. Verify a hard refresh of /register and protected routes, JavaScript/CSS MIME types, security headers, no mixed content/CORS errors, real registration/login, timed save/refresh/submission, Admin import, CSV/PDF export, and real reset mail. Preview authentication/protection may require signing in; a protected preview is not evidence of public production availability. Do not declare deployment complete until the PHP/MySQL integration works from the actual Vercel domain.
+
+The .vercel directory is ignored because it can contain local project identity and downloaded environment files. Generated artifacts and secrets must never be committed. GitHub remains the source of truth; pushing an authorized change to its linked branch triggers the configured build once the project is connected.
+
+## Official references
+
+- [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+- [Build Output API](https://vercel.com/docs/build-output-api)
+- [Build Output configuration](https://vercel.com/docs/build-output-api/configuration)
+- [Function runtimes and filesystem constraints](https://vercel.com/docs/functions/runtimes)

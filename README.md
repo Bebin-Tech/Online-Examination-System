@@ -84,6 +84,8 @@ The Postman collection contains 49 requests covering all 37 backend routes. Defa
 
 ## Deployment
 
+For the requested Vercel frontend target, see [Vercel deployment](docs/VERCEL.md). Set the Vercel project Root Directory to `frontend`. The PHP/MySQL API remains on a separate suitable host; its real HTTPS URL and remediation of Router advisories are required before publication.
+
 Follow [the deployment guide](docs/DEPLOYMENT.md) for shared Apache hosting or an Nginx/PHP-FPM VPS. The release builder produces a private backend, a compiled public frontend, generated server configuration, and a SHA-256 manifest. It excludes local secrets, development dependencies, and test databases. A normal release fails if production dependency advisories remain; `--candidate` produces a clearly blocked review archive only.
 
 See [operations](docs/OPERATIONS.md), [Phase 8 status](docs/PHASE-8-DEPLOYMENT.md), [college report outline](docs/PROJECT-REPORT.md), and [screenshots checklist](docs/SCREENSHOTS.md). GitHub publication provides source control; PHP/MySQL hosting is required to run the application.

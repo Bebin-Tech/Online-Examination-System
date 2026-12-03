@@ -22,4 +22,6 @@ Fresh verification also passed 51 PHPUnit tests/118 assertions, 66 React tests, 
 
 ## Live deployment status
 
+Vercel is the selected frontend target. Its signed-in account and repository import were verified; the import form is prepared with the frontend root and project name. No Vercel project/deployment has been created while its required API URL and Router remediation remain unresolved. The checked-in Vercel build emits Build Output API v3 routing/security settings and fails closed for invalid API configuration or npm advisories. Six focused Vercel configuration tests and frontend lint passed. See VERCEL.md for the split hosting setup.
+
 Source publication to GitHub does not deploy the application. Live hosting, DNS/TLS, real SMTP and manual acceptance remain pending. Router v6 production advisories currently block a deployable release; candidate mode cannot bypass that gate. A reviewed migration to the patched Router major line requires a decision because the requested stack explicitly specifies v6. PHP 8.2 also needs an upgrade plan before its 2026-12-31 end of security support. No real-host configuration, mail delivery or Apache/Linux-FPM execution is claimed without host evidence.
