@@ -232,6 +232,8 @@ function QuestionForm({ question, examId }) {
     watch,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(questionSchema), defaultValues: defaults });
+  // Registered array children make React Hook Form place group validation at root.
+  const optionError = errors.options?.root?.message ?? errors.options?.message;
   async function save(values) {
     try {
       const data = questionBody(values);
@@ -344,7 +346,7 @@ function QuestionForm({ question, examId }) {
               <p className="muted text-sm mb-5 mt-2">
                 Select the correct answer. Students only see the answer key after finalization.
               </p>
-              {errors.options?.message && <Alert>{errors.options.message}</Alert>}
+              {optionError && <Alert>{optionError}</Alert>}
               <fieldset>
                 <legend className="sr-only">Select exactly one correct option</legend>
                 {['A', 'B', 'C', 'D'].map((letter, index) => (
