@@ -22,6 +22,12 @@ Local regression evidence includes 60 PHPUnit tests / 144 assertions, 68 React t
 
 The expanded container rehearsal passed all 46 checks and uses owned disposable MySQL 8.0.46 fixtures, synthetic accounts and the 36-question commerce seed. It checks real exam start/save/resume/submit/double-submit, active answer redaction, terminal write refusal, and recovery. It dumps SQL to process memory, restores into a separate fresh fixture database, compares all restored rows, checks active/finalized attempts and foreign keys, and verifies that restoring did not alter the source. This is an isolated rehearsal, not a backup or restore of the live Railway database. See OPERATIONS.md for the command and limitations.
 
+## Live public UI verification
+
+Browser-driven checks on the deployed Vercel frontend passed for landing-to-registration navigation, blank registration validation, blank sign-in validation, administrator-assisted recovery instructions returned by the real API, and signed-out /admin redirection to /login. The browser recorded no console errors during those checks. Mobile sign-in and landing views were visually inspected at a 390 by 844 browser viewport; measured document widths did not exceed their client widths. The viewport override was reset afterwards.
+
+Authenticated UI acceptance has not run: the available app tab was a partly completed Student registration form rather than an authenticated Admin workspace. That form was preserved. These public checks do not establish Student timed-attempt or Admin authoring/reporting UI acceptance, and do not replace native tab/fullscreen/accessibility tests.
+
 ## Deployment tooling and documentation
 
 - deploy/build_release.py builds private release ZIPs with locked production dependencies, hashes and compiled assets, excluding secrets/runtime data.
