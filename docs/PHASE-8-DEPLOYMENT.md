@@ -1,43 +1,52 @@
-# Phase 8: deployment preparation
+# Phase 8: deployment and operational verification
 
 ## Plan and delivered work
 
-Prepare a private production layout, generate Apache/Nginx settings, package locked production dependencies, reject insecure release output, document setup/operations, and verify the artifacts before selecting the real host.
+Deploy the React frontend to Vercel, run the PHP/MySQL backend in an isolated service on the approved existing Railway project, verify authentication and hosting boundaries, and document setup and recovery without an additional subscription.
 
-- deploy/build_release.py creates ZIPs with SHA-256 manifests, compiled React assets and no-dev PHP dependencies. It copies PDF templates and private CLI workers; excludes .env, development vendor packages, tests and runtime databases/mail.
-- deploy/render_config.py produces same-origin Apache rules, an Nginx TLS/FastCGI site, and private scheduled-job commands from explicit target values.
-- deploy/preflight.php checks installed production configuration, runtime, layout, vendor, database/schema/Admin and release gate. It is CLI-only and emits no configuration secrets.
-- DEPLOYMENT.md and OPERATIONS.md cover host configuration, HTTPS/CORS, private environment, initial schema import, Admin creation, workers, backups and rollback.
-- PROJECT-REPORT.md and SCREENSHOTS.md provide the requested college report outline and evidence checklist. API documentation remains in api.md; setup is in the root/backend/frontend READMEs.
+- Frontend: https://online-examination-system-black-gamma.vercel.app
+- API readiness: https://commerce-exam-api-production.up.railway.app/api/v1/health
+- Source: https://github.com/Bebin-Tech/Online-Examination-System (main).
+- Vercel uses the standard Vite preset, frontend root, npm ci, the audited build command and explicit dist output. Routing/security configuration is checked against the configured API origin. GitHub pushes deploy the frontend.
+- Railway uses commerce-exam-api, a private /data volume, the separate commerce_examinations database and a database-scoped application account. The existing Electricity Usage Analyzer app and database are preserved. Backend deployments currently use CLI uploads; a GitHub push does not deploy this service.
+- Railway service settings explicitly configure the Dockerfile, guarded pre-deploy schema initializer and readiness check. Legacy railway.json is not active for this new service.
+- First Admin creation and authenticated Admin reads passed. Temporary bootstrap variables were removed. Student registration is enabled. Production starts without sample exams.
+- MAIL_TRANSPORT=manual provides operator-assisted password recovery. No email subscription or SMTP plan upgrade is required. RUN_WORKERS=false and idle sleeping reduce current-plan idle use; sleeping can delay cold requests and is unsuitable for an assured always-on examination service.
+- No subscription was purchased. The existing Railway Trial remains limited by its time, credits and resource quotas; continued availability is not guaranteed after those limits.
+
+## Verification evidence
+
+Live hosting checks passed for readiness, anonymous authentication denial, exact CORS/preflight, hostile-origin rejection, manual recovery instructions, SPA refresh, missing assets, frontend API fallback and private-file denial. First Admin login and identity, statistics, exam list, Student list and results reads returned successful responses. The final cleanup deployment succeeded and preserved the Admin account.
+
+Local regression evidence includes 60 PHPUnit tests / 144 assertions, 68 React tests, seven Vercel configuration tests, 320 backend integration checks, 31 browser scenarios, 47 Postman requests / 145 assertions, 13 platform-ingress adapter checks and eight release/configuration tests. These are separate recorded runs; they are not a claim that every suite was rerun for this documentation change. Current application builds retain dependency audit gates.
+
+The expanded container rehearsal passed all 46 checks and uses owned disposable MySQL 8.0.46 fixtures, synthetic accounts and the 36-question commerce seed. It checks real exam start/save/resume/submit/double-submit, active answer redaction, terminal write refusal, and recovery. It dumps SQL to process memory, restores into a separate fresh fixture database, compares all restored rows, checks active/finalized attempts and foreign keys, and verifies that restoring did not alter the source. This is an isolated rehearsal, not a backup or restore of the live Railway database. See OPERATIONS.md for the command and limitations.
+
+## Deployment tooling and documentation
+
+- deploy/build_release.py builds private release ZIPs with locked production dependencies, hashes and compiled assets, excluding secrets/runtime data.
+- deploy/render_config.py generates shared-host Apache and VPS Nginx/TLS/FastCGI configuration. These are alternative hosting paths; the live deployment uses Railway's dedicated Apache container configuration.
+- deploy/preflight.php checks production configuration, layout, runtime and optional database/Admin readiness for packaged installations.
+- DEPLOYMENT.md, VERCEL.md, RAILWAY.md and OPERATIONS.md cover hosting, secrets, recovery and rollback.
+- PROJECT-REPORT.md includes the college report outline and DFDs. SCREENSHOTS.md and testing/MANUAL-CHECKLIST.md retain explicit unperformed evidence/acceptance items.
 
 ## Run and test
 
-Run `python -m unittest discover -s deploy/tests -v` for configuration/package checks. Build a review archive with `python deploy/build_release.py --candidate --origin https://exam.example.org --install-root /srv/commerce/current`. Run `php -l deploy/preflight.php` and `php -l deploy/public-api.php`. Verify archive hashes and inspect release-manifest.json. Run Nginx's `-t` against target certificates/socket/paths and Apache's configuration check on the actual server before enabling traffic.
+With Docker running, build the reviewed image and run its fixture tests from the repository root:
 
-## Local verification
+```sh
+docker build -f deploy/railway/Dockerfile -t commerce-api:railway-review .
+python deploy/railway/run_container_smoke.py
+php deploy/railway/test-edge.php
+python -m unittest discover -s deploy/tests -v
+```
 
-Eight deployment regression tests passed, including the built archive's per-file and ZIP hashes, absence of .env/dev vendor packages, private PDF template inclusion, and the single public PHP bridge. Generated Nginx configuration passed its real syntax check and 25 HTTPS/FastCGI/SPA checks using a locally generated, explicitly trusted certificate. Those checks verify compiled assets, MIME/cache/security headers, SPA refresh paths, private-path blocking, HTTPS redirects and HTTP API refusal. Database unavailability deliberately produced a sanitized JSON 503 through the actual PHP bridge; this local routing check does not claim a production database or SMTP service was deployed. Nginx and PHP-CGI listeners were stopped afterwards. Apache and Linux PHP-FPM remain target-host checks.
+The fixture runner removes only its uniquely named owned containers, network and volume. It does not touch a configured application database. No generated password, bearer/reset token or SQL backup is printed.
 
-Fresh verification also passed 51 PHPUnit tests/118 assertions, 66 React tests, frontend lint, the production frontend build, PHP syntax and PSR-12 checks for deployment entry points. Before the approved upgrade, a normal release build correctly refused the Router advisories. That earlier review candidate remains deployable=false; it must not be mistaken for the upgraded build.
+## Remaining operator acceptance
 
-## Live deployment status
+The demonstration is deployed; institutional acceptance remains incomplete. Complete a real scheduled Student examination from the actual Vercel UI, native tab/fullscreen/clipboard behavior and accessibility checks, redacted report screenshots, and a provider-approved production database plus private-storage/config backup with an isolated restore. Do not mark human checklist cases as passed from automated analogues. The selected manual recovery mode needs a private operator identity-verification process; automatic email delivery is optional and has not been exercised with a real provider.
 
-The user approved and received the Router v7.18.7 migration. Obsolete future flags were removed and lazy initialization now uses a route HydrateFallback. All 66 component tests, six Vercel configuration tests, frontend lint/build and the audited Vercel artifact build pass. The full browser run passes 31 scenarios and the Postman replay passes 47 requests/145 assertions. The live production npm audit reports zero vulnerabilities.
+The Railway API and MySQL Backups pages were inspected: new snapshots require Pro on this account, and the MySQL volume reports no backups. No upgrade was selected. An alternative authorized private export and isolated restore is still required for production backup acceptance.
 
-Railway is selected for the backend. Its Docker image includes PHP 8.2.36/Apache, no-dev locked dependencies, a private schema installer, a platform-specific ingress adapter, persistent /data storage, and supervised unprivileged expiry/mail/prune workers. The image builds successfully and its production Composer audit is clean. The ingress adapter passes 13 checks. Railway Pro is required by the existing SMTP transport; no paid resources have been provisioned. Account sign-in and billing approval are pending. See RAILWAY.md for the exact topology, trust boundary, cost, configuration and acceptance steps.
-
-The final backend image passed 25 isolated MySQL 8.0.46 container checks: one-time schema installation/refusal on reuse, CLI Admin creation, Student/Admin login and ownership/role boundaries, exact CORS, trusted-ingress rejection, private URL denial, Linux PDF export, unprivileged workers, and database/session/private-volume persistence after restart. All owned containers, network and volume fixtures were removed. No real SMTP delivery or cloud deployment is claimed by these local tests.
-
-Vercel is the selected frontend target. Its signed-in account and repository import were verified; the import form is prepared with the frontend root and project name. No Vercel project/deployment has been created while its required live API URL remains unavailable. The checked-in Vercel build emits Build Output API v3 routing/security settings and fails closed for invalid API configuration or npm advisories. Six focused Vercel configuration tests and frontend lint passed. See VERCEL.md for the split hosting setup.
-
-Source publication to GitHub does not deploy the application. Live hosting, DNS/TLS, real SMTP and manual acceptance remain pending. The user-approved migration to Router v7.18.7 has passed frontend/component and full browser regression checks. The fresh npm audit reports zero vulnerabilities; all future builds retain the fail-closed dependency gate. PHP 8.2 also needs an upgrade plan before its 2026-12-31 end of security support. No real-host configuration, mail delivery or Apache/Linux-FPM execution is claimed without host evidence.
-
-## Current-plan deployment correction
-
-The owner declined additional subscriptions and approved use of available capacity in Electricity Usage Analyzer. A separate exam service, persistent /data volume, database and database-scoped account are configured without changing its existing app/database. The previous Pro-only recommendation is superseded: manual operator recovery and optional Resend HTTPS delivery now remove any mandatory SMTP plan upgrade. RUN_WORKERS=false avoids idle database polling in manual mode. A guarded pre-deploy initializer can prepare the empty schema, while user-entered private first-admin credentials remain pending. An attempted broad SSH-key registration was rejected by approval review; the existing Railway database interface provided a safer route and no SSH key was registered.
-
-HTTPS mail regression tests pass without SMTP configuration and keep provider failures retryable without disclosing provider bodies or tokens. All 60 PHPUnit tests/144 assertions pass. The existing full backend suite passed 320 checks after adding HTTPS delivery. First-admin credential provisioning was rejected because the real recipient/access grant was not explicitly confirmed; the deployment instead waits for credentials entered privately by the owner. No plan upgrade or purchase was made.
-
-## Live deployment configuration review
-
-Vercel's custom-preset warning was reviewed after approval review blocked the initial deploy action. The deployment now uses the standard Vite preset and explicit dist output, with the same CSP/security/SPA/API routing rules checked into vercel.json. Seven deployment tests verify those rules and the build refuses API/config drift. The renderer updates public host settings deterministically. This correction replaces the earlier custom Build Output API configuration; generated .vercel artifacts remain ignored.
+Keep the examination dataset separate from the existing project's other app. Do not restore into either live database or expose MySQL publicly to simplify a backup. Review current-plan availability before scheduling exams. PHP 8.2 requires a tested upgrade before its 2026-12-31 security-support deadline.
