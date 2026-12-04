@@ -14,7 +14,7 @@ React 18 + Vite frontend, PHP 8.2 REST API, MySQL 8 database. Development procee
 - Phase 5: Admin frontend provides performance charts, exam/question authoring, CSV preview/import, filtered results with CSV/PDF exports, attempt review, and Student activation. See [docs/PHASE-5-ADMIN.md](docs/PHASE-5-ADMIN.md).
 - Phase 6: exam integrity warnings, scoped copy/cut/paste/context-menu controls, authenticated retry-safe event logging, and Admin activity counts are implemented. See [docs/PHASE-6-INTEGRITY.md](docs/PHASE-6-INTEGRITY.md).
 - Phase 7: PHPUnit auth/grading/timer tests, extended React timer tests, complete Postman collection, dependency-free replay, coverage map, and manual acceptance checklist are delivered. See [testing/README.md](testing/README.md) and [docs/PHASE-7-TESTING.md](docs/PHASE-7-TESTING.md).
-- Phases 0–7 are complete. Phase 8 supplies deployment tooling and operational documentation; live hosting is pending. The approved React Router v7 migration clears the previous Router dependency gate; hosting configuration and acceptance remain pending.
+- Phases 0–7 are complete. Phase 8 has deployed the [Vercel frontend](https://online-examination-system-black-gamma.vercel.app) and [Railway API](https://commerce-exam-api-production.up.railway.app/api/v1/health) on existing plans without an additional subscription. React Router v7 is installed. The isolated production schema is initialized; private first-Admin setup and authenticated acceptance remain pending, with registration disabled. See [deployment status and operator setup](docs/RAILWAY.md).
 
 ## Database quick start
 
@@ -43,7 +43,7 @@ php bin/init-env.php
 
 Edit backend/.env with your database settings, then run `composer serve`. Readiness is at http://127.0.0.1:8000/api/v1/health. See [backend/README.md](backend/README.md) for the XAMPP virtual host, hidden-password Admin provisioning, mail setup, and executable checks. Public web roots must expose backend/public only.
 
-Run `composer install` in backend/ to install the locked dependencies. The complete regression command from the repository root is `python backend/tests/run_auth_smoke.py --with-security` and uses its own disposable database/storage. Production password-reset delivery requires the queued-mail worker described in the security guide.
+Run `composer install` in backend/ to install the locked dependencies. The complete regression command from the repository root is `python backend/tests/run_auth_smoke.py --with-security` and uses its own disposable database/storage. Automatic production password-reset delivery uses the queued-mail worker; the current deployment uses administrator-assisted recovery without an email subscription, as documented in docs/RAILWAY.md.
 
 ## Student frontend quick start
 

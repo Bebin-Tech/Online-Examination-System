@@ -12,9 +12,17 @@ The account's new-project quota was reached. The owner explicitly approved using
 
 Use the approved existing project/environment and its trusted MySQL server, with a separate database and scoped account. The existing target reports MySQL 8.4.13; the isolated local fixture uses MySQL 8.0.46. Keep the existing service image and storage unchanged. Keep MySQL private and use a dedicated non-root application user scoped to the examination database. Do not enable its public TCP proxy for ordinary operation.
 
-Connect commerce-api to Bebin-Tech/Online-Examination-System, main branch, using the repository root as build context. The root railway.json selects deploy/railway/Dockerfile and the guarded pre-deploy initializer. Attach a persistent API volume at **/data** before starting. One replica runs Apache/PHP. Set RUN_WORKERS=false for the current manual-recovery deployment so polling workers do not keep services awake and consume idle credits. Exam deadlines remain server-enforced and results lazily finalize expired attempts. Enable supervised workers only when automatic mail or scheduled cleanup is intentionally configured; workers share the private volume. No separate scheduled service is required. Volume-backed deployments need an appropriate maintenance window; do not promise zero downtime or deploy during active exams.
+Deploy commerce-exam-api from the repository root. The current service uses CLI uploads; GitHub pushes automatically deploy the Vercel frontend only. Configure Railway service settings explicitly: RAILWAY_DOCKERFILE_PATH=deploy/railway/Dockerfile, pre-deploy command `php /srv/commerce/platform/prepare.php`, healthcheck `/api/v1/health`, default Docker start command, and one replica. The Railway dashboard reports that new services cannot opt into legacy config-as-code; the retained root railway.json is a legacy reference and is not applied to this service. Serverless sleeping is enabled for this current-plan demonstration. Attach a persistent API volume at **/data** before starting. One replica runs Apache/PHP. Set RUN_WORKERS=false for the current manual-recovery deployment so polling workers do not keep services awake and consume idle credits. Exam deadlines remain server-enforced and results lazily finalize expired attempts. Enable supervised workers only when automatic mail or scheduled cleanup is intentionally configured; workers share the private volume. No separate scheduled service is required. Volume-backed deployments need an appropriate maintenance window; do not promise zero downtime or deploy during active exams.
 
 The public document root contains only the API bridge. PHP source, dependencies, templates, schema and CLI workers are outside it. Docker's allowlist excludes .env, local databases, test fixtures and frontend files. Composer installs locked production dependencies and audits them during build. Supervisor runs workers as www-data; storage is private and writable by that user. The entrypoint refuses a missing /data volume or invalid production configuration and never imports schema automatically.
+
+## Deployed instance
+
+- Frontend: https://online-examination-system-black-gamma.vercel.app
+- API: https://commerce-exam-api-production.up.railway.app/api/v1
+- Railway service: commerce-exam-api in the approved Electricity Usage Analyzer project.
+- Schema initialization completed; first Admin creation and authenticated acceptance remain pending. Registration is disabled. Production is unseeded; sample exams remain in the local database seed.
+- No additional subscription was purchased. Continued availability depends on the existing plan's remaining credits, time and resource limits.
 
 ## Variables and secrets
 
