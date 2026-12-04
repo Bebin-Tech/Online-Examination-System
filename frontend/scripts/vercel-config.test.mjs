@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { apiBase, assertCleanAudit, outputConfig } from './build-vercel.mjs';
+
+test('checked-in standard Vite deployment has the verified API routes and explicit output directory', () => {
+  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url)));
+  assert.equal(config.framework, 'vite');
+  assert.equal(config.outputDirectory, 'dist');
+  assert.deepEqual(config.routes, outputConfig('https://commerce-exam-api-production.up.railway.app/api/v1').routes);
+});
 
 test('API endpoint canonicalizes the HTTPS path without changing its origin', () => {
   assert.equal(apiBase('https://api.college.edu:443/api/v1/'), 'https://api.college.edu/api/v1');

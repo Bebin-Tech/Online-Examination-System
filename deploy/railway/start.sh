@@ -16,5 +16,8 @@ if [ "${STORAGE_PATH:-}" != '/data' ] || [ "${RAILWAY_VOLUME_MOUNT_PATH:-}" != '
 fi
 install -d -m 700 -o www-data -g www-data /data /data/logs /data/mail /data/mail-queue /data/pdf
 php -r 'try { require "/srv/commerce/backend/vendor/autoload.php"; new App\Config\Config("/srv/commerce/backend"); } catch (Throwable $e) { fwrite(STDERR, "Production configuration is invalid.\n"); exit(1); }'
+# mod_php must use exactly one prefork MPM, including on hosts that restore cached Apache config.
+a2dismod mpm_event mpm_worker
+a2enmod mpm_prefork
 apache2ctl -t
 exec /usr/bin/supervisord -n -c /etc/supervisor/conf.d/commerce.conf

@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -87,24 +87,19 @@ async function main() {
     throw new Error('Production dependency audit unavailable; deployment is blocked.');
   }
   assertCleanAudit(audit, result.status);
+  const project = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
+  if (project.framework !== 'vite' || project.outputDirectory !== 'dist'
+      || JSON.stringify(project.routes) !== JSON.stringify(outputConfig(base).routes)) {
+    throw new Error('Vercel routing/API settings differ from this build. Regenerate them with scripts/render-vercel.mjs.');
+  }
   // Reject overrides that could expose secrets or point the browser at a different endpoint.
   process.env.VITE_API_BASE_URL = base;
   const build = npm(['run', 'build']);
   if (build.status !== 0) throw new Error('Vite production build failed. Run npm run build for diagnostics.');
-  const output = join(root, '.vercel/output');
-  await mkdir(join(root, '.vercel'), { recursive: true });
-  if (await realpath(join(root, '.vercel')) !== join(await realpath(root), '.vercel')) {
-    throw new Error('Refusing a linked output parent outside the frontend checkout.');
-  }
-  // Delete only this script's fixed generated directory, after resolving its workspace parent.
-  await rm(output, { recursive: true, force: true });
-  await mkdir(join(output, 'static'), { recursive: true });
-  await cp(join(root, 'dist'), join(output, 'static'), { recursive: true });
-  await writeFile(join(output, 'static/api-unavailable.json'), JSON.stringify({
+  await writeFile(join(root, 'dist/api-unavailable.json'), JSON.stringify({
     success: false, data: null, message: 'The PHP API is hosted separately. Use the configured API endpoint.', errors: {},
   }));
-  await writeFile(join(output, 'config.json'), JSON.stringify(outputConfig(base), null, 2) + '\n');
-  const html = await readFile(join(output, 'static/index.html'), 'utf8');
+  const html = await readFile(join(root, 'dist/index.html'), 'utf8');
   if (!html.includes('/assets/')) throw new Error('Compiled frontend entry point is missing.');
   console.log('Built audited Vercel frontend with HTTPS API access, CSP, assets and SPA routing.');
 }

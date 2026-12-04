@@ -5,6 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-install -j2 pdo_mysql mbstring dom xmlwriter zip opcache \
     && rm -rf /var/lib/apt/lists/* \
     && a2enmod rewrite headers
+RUN a2dismod mpm_event mpm_worker && a2enmod mpm_prefork
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 WORKDIR /srv/commerce/backend
 COPY backend/composer.json backend/composer.lock ./
