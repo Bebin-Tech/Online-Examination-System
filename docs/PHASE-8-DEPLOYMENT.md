@@ -26,7 +26,26 @@ The expanded container rehearsal passed all 46 checks and uses owned disposable 
 
 Browser-driven checks on the deployed Vercel frontend passed for landing-to-registration navigation, blank registration validation, blank sign-in validation, administrator-assisted recovery instructions returned by the real API, and signed-out /admin redirection to /login. The browser recorded no console errors during those checks. Mobile sign-in and landing views were visually inspected at a 390 by 844 browser viewport; measured document widths did not exceed their client widths. The viewport override was reset afterwards.
 
-A subsequent signed-in Student UI run passed dashboard and empty performance states, exam discovery/search empty state, protected-page refresh with search/session persistence, results empty state, and redirection from /admin to the Student dashboard. No browser console errors were recorded. Production currently has no published exams, so a timed Student attempt could not start. The session was a Student account rather than the separately bootstrapped Admin; a scoped read-only lookup identified the existing Admin login for private sign-in without changing roles or credentials. Admin authoring/reporting UI, timed Student attempts and native tab/fullscreen/accessibility acceptance remain pending. Personal account identifiers are excluded from this record.
+A subsequent signed-in Student UI run passed dashboard and empty performance states, exam discovery/search empty state, protected-page refresh with search/session persistence, results empty state, and redirection from /admin to the Student dashboard. No browser console errors were recorded. At that Student run, no exams were published, so a timed attempt could not start; a labeled QA examination was subsequently published during the Admin run below. The session was a Student account rather than the separately bootstrapped Admin; a scoped read-only lookup identified the existing Admin login for private sign-in without changing roles or credentials. Timed Student attempts, reports containing completed live attempts, Student activation mutations and native tab/fullscreen/accessibility acceptance remain pending. Admin authoring/reporting checks completed subsequently are listed below. Personal account identifiers are excluded from this record.
+
+## Live Admin UI verification and repaired defect
+
+The owner privately signed into the existing Admin account. The live run verified:
+
+- Dashboard empty-performance state and required exam-title validation.
+- Draft exam creation with negative marking, two-minute duration, two-attempt limit and shuffling.
+- Server rejection of publishing an exam without questions; refresh confirmed it remained draft.
+- Manual Accountancy question creation, subsequent editing and persistence.
+- Valid Economics CSV preview, explicit confirmation and a single committed imported question.
+- Invalid correct-option CSV: row 2 error, no import action, and nothing imported.
+- Valid exam publication and persisted schedule/settings in the exam library.
+- Report empty state, applied exam filter and persistence after a protected-page refresh.
+- Live CSV and PDF downloads. The CSV contained its 11-column header with no result rows; the 19,969-byte PDF had a PDF signature and end marker. Printed PDF layout and reports with completed live attempts remain unverified.
+- Student management listing without changing any real account's access.
+
+Live testing found that duplicate answer options prevented saving silently. React Hook Form nests the array-group error under options.root when option children are registered; the editor previously rendered only options.message. The editor now renders either shape. A rendered-form regression first reproduced the missing message, then passed after the fix and verified saving after correction. All 69 React tests, seven Vercel deployment tests, lint and the audited production build passed. The fix was pushed as 19a7f7e and verified on the deployed editor: the duplicate-option message appeared, correcting the option allowed saving, and the library still contained exactly two questions.
+
+The retained synthetic exam is #1, titled QA LIVE TEST - Commerce workflow - Not for assessment. It has two questions, two minutes, two allowed attempts, 40 percent pass threshold, shuffled question/options, two marks per correct answer, and wrong-answer penalties of 0.50 for Accountancy and 0.25 for Economics. Its schedule is Dec 3, 2026 00:00 through Dec 11, 2026 23:59 in Asia/Calcutta. A server-clock check showed the browser-default opening time was still in the future, so only this test exam was deliberately opened earlier. No attempt has been started in this run. Archive this QA content after acceptance; it must not be treated as an institutional assessment.
 
 ## Deployment tooling and documentation
 
