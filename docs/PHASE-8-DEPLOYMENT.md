@@ -45,7 +45,30 @@ The owner privately signed into the existing Admin account. The live run verifie
 
 Live testing found that duplicate answer options prevented saving silently. React Hook Form nests the array-group error under options.root when option children are registered; the editor previously rendered only options.message. The editor now renders either shape. A rendered-form regression first reproduced the missing message, then passed after the fix and verified saving after correction. All 69 React tests, seven Vercel deployment tests, lint and the audited production build passed. The fix was pushed as 19a7f7e and verified on the deployed editor: the duplicate-option message appeared, correcting the option allowed saving, and the library still contained exactly two questions.
 
-The retained synthetic exam is #1, titled QA LIVE TEST - Commerce workflow - Not for assessment. It has two questions, two minutes, two allowed attempts, 40 percent pass threshold, shuffled question/options, two marks per correct answer, and wrong-answer penalties of 0.50 for Accountancy and 0.25 for Economics. Its schedule is Dec 3, 2026 00:00 through Dec 11, 2026 23:59 in Asia/Calcutta. A server-clock check showed the browser-default opening time was still in the future, so only this test exam was deliberately opened earlier. No attempt has been started in this run. Archive this QA content after acceptance; it must not be treated as an institutional assessment.
+The retained synthetic exam is #1, titled QA LIVE TEST - Commerce workflow - Not for assessment. It has two questions, two minutes, two allowed attempts, 40 percent pass threshold, shuffled question/options, two marks per correct answer, and wrong-answer penalties of 0.50 for Accountancy and 0.25 for Economics. Its schedule is Dec 3, 2026 00:00 through Dec 11, 2026 23:59 in Asia/Calcutta. A server-clock check showed the browser-default opening time was still in the future, so only this test exam was deliberately opened earlier. No attempt had been started at the end of that Admin run; the subsequent Student run is recorded below. Archive this QA content after acceptance; it must not be treated as an institutional assessment.
+
+## Timeout recovery and live Student attempt
+
+An interrupted exam-details request had hit the frontend's 15-second timeout. Subsequent backend probes returned readiness in 0.41 to 0.62 seconds, and service logs showed the exam detail succeeding on retry. The evidence does not establish one persistent database failure or prove the exact cause of the earlier transient delay. To handle startup/network interruptions, commit 618d826 gives safe GET/HEAD requests a 45-second default and one cancelable retry for timeouts, network errors and transient 502/503/504 responses. Nontransient failures are not retried. Short Retry-After delays are honored; long delays remain explicit retries. POST/PUT/DELETE retain the 15-second default and are never automatically replayed. Server-side exam deadlines are unchanged.
+
+Thirteen focused API recovery tests cover bounded retry, cancellation, mutation refusal, nontransient failures, timeout overrides and Retry-After. All 82 React tests, seven deployment tests, lint and the audited production build passed. Vercel reported 618d826 Ready / Current in Production, and a fresh live exam-details load succeeded.
+
+The owner had already completed attempt #1 during the interruption; that existing result was preserved and observed as raw -0.50, final 0/4, one wrong and one unanswered. The controlled live run used the one remaining permitted attempt, #2:
+
+| Check | Observed result |
+| --- | --- |
+| Start | Confirmation created attempt #2 with a two-minute server timer. |
+| Autosave | Selected the correct Accountancy answer and marked it for review; without navigation or Save now, the status changed from an unsaved change to All answers saved. |
+| Refresh/resume | Reload retained attempt #2, selected answer, review flag and question/option order. Countdown continued from 01:49 to 01:38 instead of restarting. |
+| Navigation save | Selected an intentionally wrong Economics answer and navigated back; Saving answers completed and both questions remained answered. |
+| Confirmation cancellation | Keep reviewing preserved the active attempt, both answers and the decreasing timer. |
+| Submission | Save and submit finalized before timeout and navigated to the server-verified result. |
+| Grading | One correct, one wrong, none unanswered: Accountancy +2, Economics -0.25, total 1.75/4, 43.75 percent, Passed against 40 percent. The review flag did not affect marks. |
+| Answer review | Finalized review showed the chosen wrong answer, correct Economics answer and explanation. |
+| Persistence | Refresh retained 1.75/4 and 43.75 percent. Opening /attempts/2 redirected to its result rather than reopening editing. |
+| Attempt limit | Exam details showed 0 of 2 attempts left and a disabled Unavailable button. |
+
+No browser console errors were recorded during the controlled run. The result page was left available for the owner. No real account was deactivated, no prior result was deleted, and no paid plan or subscription was added. Automatic timeout submission, native fullscreen/clipboard/accessibility checks, populated Admin report exports and production backup/restore remain separate unperformed acceptance items. A bounded retry improves transient recovery; it cannot guarantee availability when the hosting plan or network is unavailable.
 
 ## Deployment tooling and documentation
 
@@ -70,7 +93,7 @@ The fixture runner removes only its uniquely named owned containers, network and
 
 ## Remaining operator acceptance
 
-The demonstration is deployed; institutional acceptance remains incomplete. Complete a real scheduled Student examination from the actual Vercel UI, native tab/fullscreen/clipboard behavior and accessibility checks, redacted report screenshots, and a provider-approved production database plus private-storage/config backup with an isolated restore. Do not mark human checklist cases as passed from automated analogues. The selected manual recovery mode needs a private operator identity-verification process; automatic email delivery is optional and has not been exercised with a real provider.
+The demonstration is deployed; institutional acceptance remains incomplete. The core scheduled Student flow from the actual Vercel UI is now verified. Complete automatic timeout submission, native tab/fullscreen/clipboard behavior and accessibility checks, populated Admin reports, redacted report screenshots, and a provider-approved production database plus private-storage/config backup with an isolated restore. Do not mark human checklist cases as passed from automated analogues. The selected manual recovery mode needs a private operator identity-verification process; automatic email delivery is optional and has not been exercised with a real provider.
 
 The Railway API and MySQL Backups pages were inspected: new snapshots require Pro on this account, and the MySQL volume reports no backups. No upgrade was selected. An alternative authorized private export and isolated restore is still required for production backup acceptance.
 
