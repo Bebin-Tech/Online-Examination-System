@@ -26,7 +26,7 @@ The expanded container rehearsal passed all 46 checks and uses owned disposable 
 
 Browser-driven checks on the deployed Vercel frontend passed for landing-to-registration navigation, blank registration validation, blank sign-in validation, administrator-assisted recovery instructions returned by the real API, and signed-out /admin redirection to /login. The browser recorded no console errors during those checks. Mobile sign-in and landing views were visually inspected at a 390 by 844 browser viewport; measured document widths did not exceed their client widths. The viewport override was reset afterwards.
 
-Authenticated UI acceptance has not run: the available app tab was a partly completed Student registration form rather than an authenticated Admin workspace. That form was preserved. These public checks do not establish Student timed-attempt or Admin authoring/reporting UI acceptance, and do not replace native tab/fullscreen/accessibility tests.
+A subsequent signed-in Student UI run passed dashboard and empty performance states, exam discovery/search empty state, protected-page refresh with search/session persistence, results empty state, and redirection from /admin to the Student dashboard. No browser console errors were recorded. Production currently has no published exams, so a timed Student attempt could not start. The session was a Student account rather than the separately bootstrapped Admin; a scoped read-only lookup identified the existing Admin login for private sign-in without changing roles or credentials. Admin authoring/reporting UI, timed Student attempts and native tab/fullscreen/accessibility acceptance remain pending. Personal account identifiers are excluded from this record.
 
 ## Deployment tooling and documentation
 
