@@ -4,10 +4,11 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { ExamRoom } from '../pages/ExamRoom';
 import { useAttempt } from '../hooks/useAttempt';
 
+const { flushIntegrity } = vi.hoisted(() => ({ flushIntegrity: vi.fn() }));
 vi.mock('../hooks/useAttempt', () => ({ useAttempt: vi.fn() }));
 vi.mock('../hooks/useIntegrity', () => ({
   useIntegrity: () => ({
-    queue: { flush: async () => {} },
+    queue: { flush: flushIntegrity },
     counts: {},
     pending: 0,
     warningCount: 0,
@@ -17,6 +18,7 @@ vi.mock('../hooks/useIntegrity', () => ({
 }));
 let state, engine;
 beforeEach(() => {
+  flushIntegrity.mockReset().mockResolvedValue(undefined);
   state = {
     loading: false,
     error: null,
@@ -102,6 +104,14 @@ describe('exam room interactions', () => {
     mount();
     expect(screen.getAllByRole('radio')[0]).toBeDisabled();
     await waitFor(() => expect(engine.submit).toHaveBeenCalledWith(true));
+  });
+  it('does not wait for stalled activity logging before automatic submission', async () => {
+    state.remaining = 0;
+    flushIntegrity.mockImplementation(() => new Promise(() => {}));
+    mount();
+    expect(screen.getAllByRole('radio')[0]).toBeDisabled();
+    await waitFor(() => expect(engine.submit).toHaveBeenCalledWith(true));
+    expect(flushIntegrity).toHaveBeenCalledTimes(1);
   });
   it('keeps failed-save status visible and offers a retry', async () => {
     state.dirtyCount = 1;

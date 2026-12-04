@@ -154,6 +154,22 @@ describe('attempt save coordinator', () => {
     expect(transport.submit).toHaveBeenCalledTimes(1);
     expect(engine.getSnapshot().lostUnsaved).toBe(true);
   });
+  it('allows an explicit retry after an automatic submission loses its response', async () => {
+    const { engine, transport, advance } = fixture();
+    await engine.load();
+    engine.edit(1, { selected_option_id: 7 });
+    await engine.flush();
+    advance(60000);
+    transport.submit.mockRejectedValueOnce(new Error('Submission response lost'));
+    await expect(engine.submit(true)).rejects.toThrow('Submission response lost');
+    expect(engine.getSnapshot().submitting).toBe(false);
+    expect(engine.getSnapshot().dirtyCount).toBe(0);
+    expect(engine.getSnapshot().saveError.message).toBe('Submission response lost');
+    await engine.submit(true);
+    expect(transport.submit).toHaveBeenCalledTimes(2);
+    expect(transport.save).toHaveBeenCalledTimes(1);
+    expect(engine.getSnapshot().result).toEqual({ id: 4, percentage: '50.00' });
+  });
   it('deduplicates double submit and locks further edits while submitting', async () => {
     const { engine, transport } = fixture();
     await engine.load();

@@ -30,8 +30,9 @@ export function ExamRoom() {
     async (automatic = false) => {
       setFinalizing(true);
       try {
-        // Activity delivery must never prevent grading saved answers.
-        await integrity.queue.flush().catch(() => {});
+        // Activity delivery is best effort: never delay a deadline save or grading
+        // behind a slow logging request. The queue retains its own retry state.
+        integrity.queue.flush().catch(() => {});
         return await engine.submit(automatic || engine.getSnapshot().remaining <= 0);
       } finally {
         setFinalizing(false);

@@ -70,6 +70,12 @@ The owner had already completed attempt #1 during the interruption; that existin
 
 No browser console errors were recorded during the controlled run. The result page was left available for the owner. No real account was deactivated, no prior result was deleted, and no paid plan or subscription was added. Automatic timeout submission, native fullscreen/clipboard/accessibility checks, populated Admin report exports and production backup/restore remain separate unperformed acceptance items. A bounded retry improves transient recovery; it cannot guarantee availability when the hosting plan or network is unavailable.
 
+## Automatic-timeout follow-up
+
+Review found that ExamRoom awaited activity-queue delivery before calling the save/submit coordinator. A stalled telemetry request could therefore delay automatic submission after the countdown reached zero. A rendered-component regression reproduced the problem: answers were disabled but submission was never called while logging remained pending. The fix starts best-effort activity delivery without awaiting it; the queue retains its own retry state, and the answer save/finalization path proceeds immediately. This applies to both manual and automatic submission and does not change server deadlines or grading.
+
+A second regression checks explicit retry after a timeout submission loses its response: already saved answers remain confirmed, the submitting lock clears, and retry submits without repeating a save. All 84 React tests, seven deployment tests, lint and the audited production build passed after this fix. These automated checks do not yet establish a live countdown-to-auto-submit run. The original Student has exhausted both allowed QA attempts; a separate clearly labeled QA Student with unused attempts is being prepared for the live expiry test, preserving the existing result history.
+
 ## Deployment tooling and documentation
 
 - deploy/build_release.py builds private release ZIPs with locked production dependencies, hashes and compiled assets, excluding secrets/runtime data.
