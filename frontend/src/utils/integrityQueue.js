@@ -42,6 +42,8 @@ export class IntegrityQueue {
       loaded: false,
       error: null,
       lastWarning: '',
+      warningSequence: 0,
+      lastEventType: null,
       storageError: false,
       full: false,
       stopped: false,
@@ -91,7 +93,11 @@ export class IntegrityQueue {
   }
   record(type, message) {
     if (!eventTypes.includes(type) || this.snapshot.stopped) return;
-    this.emit({ lastWarning: message });
+    this.emit({
+      lastWarning: message,
+      lastEventType: type,
+      warningSequence: this.snapshot.warningSequence + 1,
+    });
     if (this.pending.size >= 200) {
       this.emit({ full: true });
       return;

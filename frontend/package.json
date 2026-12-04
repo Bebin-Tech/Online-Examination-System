@@ -11,6 +11,7 @@
     "build": "vite build",
     "build:vercel": "node scripts/build-vercel.mjs",
     "test:deploy": "node --test scripts/vercel-config.test.mjs",
+    "test:ui-build": "node scripts/check-ui-build.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -18,9 +19,12 @@
     "format": "prettier --write src *.js *.json *.html"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.0",
     "@hookform/resolvers": "^5.2.2",
     "axios": "^1.13.2",
+    "framer-motion": "^15.0.0",
     "lucide-react": "^0.468.0",
+    "radix-ui": "^1.8.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.66.1",

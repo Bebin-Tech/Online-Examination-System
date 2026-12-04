@@ -1,83 +1,51 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Award, BookOpen, CheckCircle2, TrendingUp, UsersRound } from 'lucide-react';
 import { get } from '../../api/client';
 import { useResource } from '../../hooks/useResource';
-import { Empty, Field, PageTitle, Select } from '../../components/UI';
+import { StatCard, Card, Button } from '../../components/ui/index.js';
+import { ChartCard } from '../../components/shared/ChartCard';
 import { ExamPicker, PendingNotice, ResourceState } from '../../components/admin/AdminUI';
+import { AdminTable, Field, PageTitle } from '../../features/admin/ui';
+import { date, number } from '../../utils/format';
 import { nonempty } from '../../utils/admin';
-import { number } from '../../utils/format';
-
-function Bars({ items, metric, title, percent = false, labelKey = 'exam_title' }) {
-  const data = items.map((item, index) => ({
-    ...item,
-    label: `#${index + 1}`,
-    value: Number(item[metric]),
-  }));
-  return (
-    <div
-      className="chart"
-      role="img"
-      aria-label={`${title}. Exact values are in the data table below.`}
-    >
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ left: -15, top: 10, right: 10, bottom: 10 }}>
-          <CartesianGrid vertical={false} stroke="#e2e9ee" />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} />
-          <YAxis
-            domain={percent ? [0, 100] : [0, 'auto']}
-            allowDecimals={percent}
-            tickLine={false}
-            axisLine={false}
-          />
-          <Tooltip
-            labelFormatter={(_, entries) => entries[0]?.payload[labelKey]}
-            formatter={(value) => [`${number(value)}${percent ? '%' : ''}`, title]}
-          />
-          <Bar
-            dataKey="value"
-            fill="#087e80"
-            radius={[5, 5, 0, 0]}
-            maxBarSize={42}
-            isAnimationActive={false}
-          />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
+import { attemptDays, difficultySummary } from '../../features/admin/metrics';
 export function AdminDashboard() {
   const [draft, setDraft] = useState({ exam_id: '', date_from: '', date_to: '' });
   const [filters, setFilters] = useState({});
-  const [metric, setMetric] = useState('average_percentage');
-  const key = JSON.stringify(filters);
-  const resource = useResource((signal) => get('/admin/stats', filters, signal), [key]);
+  const resource = useResource(
+    async (signal) => {
+      const [stats, students, exams, results, audit] = await Promise.all([
+        get('/admin/stats', filters, signal),
+        get('/admin/students', { per_page: 1 }, signal),
+        get('/admin/exams', { per_page: 1 }, signal),
+        get('/admin/results', { ...filters, per_page: 100 }, signal),
+        get('/admin/audit-logs', { per_page: 6 }, signal),
+      ]);
+      const reviews = await Promise.all(
+        results.items
+          .slice(0, 10)
+          .map((item) => get(`/admin/results/${item.id}`, undefined, signal)),
+      );
+      return { stats, students, exams, results, audit, reviews };
+    },
+    [JSON.stringify(filters)],
+  );
   return (
-    <>
+    <div className="admin-page">
       <PageTitle
-        eyebrow="ADMINISTRATION · INSIGHTS"
-        title="Examination overview"
+        eyebrow="YOUR CAMPUS, IN PERSPECTIVE"
+        title="A clear view. A confident next step."
         action={
-          <Link className="btn btn-primary" to="/admin/exams/new">
-            Create examination
-          </Link>
+          <Button asChild>
+            <Link to="/admin/exams/new">Create examination</Link>
+          </Button>
         }
       >
-        A clear view of participation and performance.
+        Understand participation, support your students and shape what comes next.
       </PageTitle>
       <form
-        className="filter-row"
+        className="admin-filter-card"
         onSubmit={(event) => {
           event.preventDefault();
           setFilters(nonempty(draft));
@@ -96,177 +64,162 @@ export function AdminDashboard() {
           value={draft.date_to}
           onChange={(event) => setDraft({ ...draft, date_to: event.target.value })}
         />
-        <button className="btn btn-primary">Apply filters</button>
+        <Button type="submit">Apply filters</Button>
       </form>
       <ResourceState resource={resource}>
         {(data) => (
           <>
-            <PendingNotice pending={data.expirations_pending} reload={resource.reload} />
-            <div className="stat-grid admin-stats">
+            <PendingNotice pending={data.stats.expirations_pending} reload={resource.reload} />
+            <div className="admin-kpis">
               {[
+                [UsersRound, 'Students', data.students.pagination.total, 'All registered students'],
                 [
+                  BookOpen,
+                  'Examinations',
+                  data.exams.pagination.total,
+                  'All catalogued examinations',
+                ],
+                [
+                  Award,
                   'Completed attempts',
-                  data.completed_attempts,
-                  `${data.participating_students} participating Students`,
+                  data.stats.completed_attempts,
+                  'Within the applied filters',
                 ],
                 [
+                  TrendingUp,
                   'Average score',
-                  data.average_score == null ? '—' : number(data.average_score),
-                  data.average_percentage == null
-                    ? 'No completed attempts yet'
-                    : `${number(data.average_percentage)}% average percentage`,
+                  data.stats.average_percentage == null
+                    ? '—'
+                    : `${number(data.stats.average_percentage)}%`,
+                  'Within the applied filters',
                 ],
                 [
+                  CheckCircle2,
                   'Pass rate',
-                  data.pass_rate == null ? '—' : `${number(data.pass_rate)}%`,
-                  `${data.passed_attempts} passed · ${data.failed_attempts} not passed`,
+                  data.stats.pass_rate == null ? '—' : `${number(data.stats.pass_rate)}%`,
+                  `${data.stats.passed_attempts} passed attempts`,
                 ],
-              ].map(([title, value, hint]) => (
-                <article className="stat" key={title}>
-                  <p>{title}</p>
-                  <strong>{value}</strong>
-                  <span>{hint}</span>
-                </article>
+              ].map(([icon, label, value, note]) => (
+                <StatCard key={label} icon={icon} label={label} value={value} note={note} />
               ))}
             </div>
-            {data.completed_attempts === 0 ? (
-              <section className="mt-6">
-                <Empty title="No completed attempts in this period">
-                  Results and charts will appear once Students submit their examinations.
-                </Empty>
-              </section>
-            ) : (
-              <>
-                <div className="admin-chart-grid mt-6">
-                  <section className="panel">
-                    <div className="section-title">
-                      <h2>Scores and pass rates</h2>
-                      <Select
-                        label="Metric"
-                        value={metric}
-                        onChange={(event) => setMetric(event.target.value)}
-                      >
-                        <option value="average_percentage">Average score (%)</option>
-                        <option value="pass_rate">Pass rate (%)</option>
-                      </Select>
-                    </div>
-                    <Bars
-                      items={data.attempts_per_exam}
-                      metric={metric}
-                      title={metric === 'pass_rate' ? 'Pass rate' : 'Average score'}
-                      percent
-                    />
-                  </section>
-                  <section className="panel">
-                    <h2>Outcomes</h2>
-                    <div
-                      className="chart"
-                      role="img"
-                      aria-label={`${data.passed_attempts} passed; ${data.failed_attempts} not passed.`}
-                    >
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            isAnimationActive={false}
-                            data={[
-                              { name: 'Passed', value: data.passed_attempts },
-                              { name: 'Not passed', value: data.failed_attempts },
-                            ]}
-                            dataKey="value"
-                            innerRadius="55%"
-                            outerRadius="80%"
-                          >
-                            <Cell fill="#087e80" />
-                            <Cell fill="#bc8735" />
-                          </Pie>
-                          <Tooltip />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-                    <p className="muted text-center text-sm">
-                      {data.passed_attempts} passed · {data.failed_attempts} not passed
-                    </p>
-                  </section>
+            <div className="admin-insight-grid">
+              <ChartCard
+                kind="line"
+                title="Participation over time"
+                description="Latest 100 matching completed attempts, grouped by UTC submission day."
+                data={attemptDays(data.results.items)}
+                series={[{ key: 'value', name: 'Attempts' }]}
+              />
+              <ChartCard
+                kind="donut"
+                title="Outcomes at a glance"
+                description="All completed attempts within the applied filters."
+                data={
+                  data.stats.completed_attempts
+                    ? [
+                        { name: 'Passed', value: data.stats.passed_attempts, tone: 'success' },
+                        { name: 'Not passed', value: data.stats.failed_attempts, tone: 'danger' },
+                      ]
+                    : []
+                }
+                series={[{ key: 'value', name: 'Attempts' }]}
+              />
+              <ChartCard
+                kind="bar"
+                title="Average score by examination"
+                description="Up to 100 examinations with the most completed attempts."
+                data={data.stats.attempts_per_exam.map((item) => ({
+                  name: item.exam_title,
+                  value: Number(item.average_percentage),
+                }))}
+                unit="%"
+                series={[{ key: 'value', name: 'Average score' }]}
+              />
+              <Card className="admin-quick-links">
+                <span className="portal-eyebrow">MAKE ROOM FOR PROGRESS</span>
+                <h2>Your next steps.</h2>
+                <p>Keep your question sets clear and your examinations ready.</p>
+                <Link to="/admin/questions">Manage the question bank</Link>
+                <Link to="/admin/analytics">Explore difficulty & score analysis</Link>
+                <Link to="/admin/results">Review results and activity</Link>
+              </Card>
+              <ChartCard
+                kind="bar"
+                title="Attempts by examination"
+                description="Completed attempts across the applied filters; up to 100 examinations."
+                data={data.stats.attempts_per_exam.map((item) => ({
+                  name: item.exam_title,
+                  value: Number(item.attempts),
+                }))}
+                series={[{ key: 'value', name: 'Attempts' }]}
+              />
+              <ChartCard
+                kind="bar"
+                title="Difficulty analysis"
+                description={`Correct-answer rate across the latest ${data.reviews.length} reviewed attempts. Skipped answers count as not correct; levels without observations are omitted.`}
+                data={difficultySummary(data.reviews)}
+                unit="%"
+                series={[{ key: 'value', name: 'Correct' }]}
+              />
+            </div>
+            <div className="admin-insight-grid">
+              <Card>
+                <div className="admin-section-heading">
+                  <h2>Top performers</h2>
+                  <Link to="/admin/results">All results</Link>
                 </div>
-                <section className="panel mt-6">
-                  <h2>Attempts by examination</h2>
-                  <p className="muted text-sm mt-2">
-                    Up to the 100 examinations with the most completed attempts.
-                  </p>
-                  <Bars
-                    items={data.attempts_per_exam}
-                    metric="attempts"
-                    title="Completed attempts"
-                  />
-                  <div className="table-wrap">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Chart # / examination</th>
-                          <th>Attempts</th>
-                          <th>Average score</th>
-                          <th>Pass rate</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.attempts_per_exam.map((exam, index) => (
-                          <tr key={exam.exam_id}>
-                            <td>
-                              #{index + 1} · {exam.exam_title}
-                            </td>
-                            <td>{exam.attempts}</td>
-                            <td>{number(exam.average_percentage)}%</td>
-                            <td>{number(exam.pass_rate)}%</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-                <section className="panel mt-6">
-                  <div className="section-title">
-                    <h2>Top performers</h2>
-                    <Link className="text-link" to="/admin/results">
-                      View results
-                    </Link>
-                  </div>
-                  <Bars
-                    items={data.top_performers}
-                    metric="average_percentage"
-                    title="Average percentage"
-                    labelKey="student_name"
-                    percent
-                  />
-                  <div className="table-wrap">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Rank / Student</th>
-                          <th>Attempts</th>
-                          <th>Average</th>
-                          <th>Best</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.top_performers.map((student, index) => (
-                          <tr key={student.student_id}>
-                            <td>
-                              #{index + 1} · {student.student_name}
-                            </td>
-                            <td>{student.attempts}</td>
-                            <td>{number(student.average_percentage)}%</td>
-                            <td>{number(student.best_percentage)}%</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              </>
-            )}
+                <AdminTable caption="Top performers">
+                  <thead>
+                    <tr>
+                      <th>Student</th>
+                      <th>Attempts</th>
+                      <th>Average</th>
+                      <th>Best</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.stats.top_performers.map((item, index) => (
+                      <tr key={item.student_id}>
+                        <td>
+                          <span className="admin-rank">{index + 1}</span>
+                          {item.student_name}
+                        </td>
+                        <td>{item.attempts}</td>
+                        <td>{number(item.average_percentage)}%</td>
+                        <td>{number(item.best_percentage)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </AdminTable>
+              </Card>
+              <Card>
+                <div className="admin-section-heading">
+                  <h2>Recent activity</h2>
+                  <Link to="/admin/audit-logs">Audit log</Link>
+                </div>
+                <ol className="admin-activity-feed">
+                  {data.audit.items.map((item) => (
+                    <li key={item.id}>
+                      <span />
+                      <div>
+                        <strong>{item.action.replaceAll('.', ' · ').replaceAll('_', ' ')}</strong>
+                        <p>
+                          {item.actor_id ? `Administrator #${item.actor_id}` : 'System'} ·{' '}
+                          {date(item.created_at)}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                {!data.audit.items.length && (
+                  <p className="ui-description">No recorded activity yet.</p>
+                )}
+              </Card>
+            </div>
           </>
         )}
       </ResourceState>
-    </>
+    </div>
   );
 }

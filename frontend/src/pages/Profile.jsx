@@ -1,8 +1,12 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { LockKeyhole, ShieldCheck, UserRound } from 'lucide-react';
 import { api, post } from '../api/client';
-import { Alert, Field, PageTitle } from '../components/UI';
+import { Avatar, Badge, Button, Card, Input } from '../components/ui/index.js';
+import { ThemePreference } from '../components/shared/Navigation';
+import { PageHeading } from '../features/student/components';
+import { PasswordField, PasswordStrength } from '../features/auth/PasswordField';
 import { useSession } from '../store/session';
 import { useToasts } from '../store/toasts';
 import { name, withConfirmation } from '../utils/validation';
@@ -18,6 +22,7 @@ export function Profile() {
     resolver: zodResolver(
       withConfirmation({ current_password: z.string().min(1, 'Enter your current password.') }),
     ),
+    defaultValues: { current_password: '', password: '', password_confirmation: '' },
   });
   async function saveProfile(values) {
     try {
@@ -40,79 +45,121 @@ export function Profile() {
     }
   }
   return (
-    <>
-      <PageTitle
-        eyebrow="YOUR ACCOUNT"
-        title={session.user.role === 'student' ? 'My profile' : 'Administrator account'}
-      >
-        Keep your details up to date and your account secure.
-      </PageTitle>
-      <div className="profile-grid">
-        <section className="panel">
-          <h2>Personal details</h2>
-          <p className="muted mt-2 mb-6">Member since {date(session.user.created_at)}</p>
-          <form noValidate onSubmit={profile.handleSubmit(saveProfile)}>
-            {profile.formState.errors.root && (
-              <Alert>{profile.formState.errors.root.message}</Alert>
-            )}
-            <Field
-              label="Full name"
-              registration={profile.register('name')}
-              error={profile.formState.errors.name}
-              autoComplete="name"
-              maxLength={120}
-            />
-            <Field
-              label="Email address"
-              value={session.user.email}
-              readOnly
-              hint="Your sign-in email is managed by the institution."
-            />
-            <button
-              className="btn btn-primary"
-              disabled={profile.formState.isSubmitting || !profile.formState.isDirty}
-            >
-              {profile.formState.isSubmitting ? 'Saving…' : 'Save details'}
-            </button>
-          </form>
-        </section>
-        <section className="panel">
-          <h2>Change password</h2>
-          <p className="muted mt-2 mb-6">
-            Use at least 12 characters. Changing your password revokes your other sessions.
+    <div className="student-page">
+      <PageHeading
+        eyebrow="YOUR SPACE. YOUR PREFERENCES."
+        title={session.user.role === 'student' ? 'Profile & settings' : 'Administrator account'}
+        description="Keep your details up to date and make the portal feel like yours."
+      />
+      <Card className="student-profile-banner">
+        <Avatar name={session.user.name} size="lg" />
+        <div>
+          <h2>{session.user.name}</h2>
+          <p>{session.user.email}</p>
+          <Badge tone="primary">
+            {session.user.role === 'student' ? 'Student' : 'Administrator'}
+          </Badge>
+        </div>
+        <span className="student-description">
+          {session.user.created_at
+            ? `Member since ${date(session.user.created_at)}`
+            : 'Your examination workspace'}
+        </span>
+      </Card>
+      <div className="student-profile-grid">
+        <div className="student-profile-column">
+          <Card>
+            <div className="student-section-heading">
+              <h2>Personal details</h2>
+              <UserRound size={21} />
+            </div>
+            <p className="student-description">Your name appears on your examination records.</p>
+            <form className="student-form" noValidate onSubmit={profile.handleSubmit(saveProfile)}>
+              {profile.formState.errors.root && (
+                <p className="ui-callout ui-tone-danger" role="alert">
+                  {profile.formState.errors.root.message}
+                </p>
+              )}
+              <Input
+                label="Full name"
+                {...profile.register('name')}
+                error={profile.formState.errors.name}
+                autoComplete="name"
+                maxLength={120}
+              />
+              <Input
+                label="Email address"
+                value={session.user.email}
+                readOnly
+                hint="Your sign-in email is managed by the institution."
+              />
+              <Button
+                type="submit"
+                loading={profile.formState.isSubmitting}
+                disabled={!profile.formState.isDirty}
+              >
+                Save details
+              </Button>
+            </form>
+          </Card>
+          <Card>
+            <div className="student-section-heading">
+              <h2>A little more you.</h2>
+            </div>
+            <p className="student-description student-spaced-bottom">
+              Choose your preferred appearance. System follows your device setting.
+            </p>
+            <ThemePreference />
+          </Card>
+        </div>
+        <Card>
+          <div className="student-section-heading">
+            <h2>Change password</h2>
+            <LockKeyhole size={21} />
+          </div>
+          <p className="student-description">
+            Use a unique password. Changing it signs out your other sessions.
           </p>
-          <form noValidate onSubmit={passwords.handleSubmit(changePassword)}>
+          <form
+            className="student-form"
+            noValidate
+            onSubmit={passwords.handleSubmit(changePassword)}
+          >
             {passwords.formState.errors.root && (
-              <Alert>{passwords.formState.errors.root.message}</Alert>
+              <p className="ui-callout ui-tone-danger" role="alert">
+                {passwords.formState.errors.root.message}
+              </p>
             )}
-            <Field
+            <PasswordField
               label="Current password"
-              type="password"
-              autoComplete="current-password"
               registration={passwords.register('current_password')}
               error={passwords.formState.errors.current_password}
+              autoComplete="current-password"
             />
-            <Field
+            <PasswordField
               label="New password"
-              type="password"
-              autoComplete="new-password"
               registration={passwords.register('password')}
               error={passwords.formState.errors.password}
-              hint="At least 12 characters, at most 72 UTF-8 bytes."
-            />
-            <Field
-              label="Confirm new password"
-              type="password"
               autoComplete="new-password"
+              hint="At least 12 characters; at most 72 UTF-8 bytes."
+            />
+            <PasswordStrength value={passwords.watch('password')} />
+            <PasswordField
+              label="Confirm new password"
               registration={passwords.register('password_confirmation')}
               error={passwords.formState.errors.password_confirmation}
+              autoComplete="new-password"
             />
-            <button className="btn btn-primary" disabled={passwords.formState.isSubmitting}>
-              {passwords.formState.isSubmitting ? 'Updating…' : 'Update password'}
-            </button>
+            <Button type="submit" loading={passwords.formState.isSubmitting}>
+              Update password
+            </Button>
+            <p className="student-form-note">
+              <ShieldCheck size={16} /> Your current session stays signed in after a successful
+              password change.
+            </p>
           </form>
-        </section>
+        </Card>
       </div>
-    </>
+    </div>
   );
 }

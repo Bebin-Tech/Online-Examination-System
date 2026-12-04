@@ -3,7 +3,10 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Brand, Field, Alert } from '../components/UI';
+import { CheckCircle2, LockKeyhole, Mail } from 'lucide-react';
+import { Input, Button } from '../components/ui/index.js';
+import { AuthLayout } from '../layouts/AuthLayout';
+import { PasswordField, PasswordStrength } from '../features/auth/PasswordField';
 import { credentials, email, name, withConfirmation } from '../utils/validation';
 import { formError, safeReturn } from '../utils/format';
 import { post } from '../api/client';
@@ -17,18 +20,18 @@ const schemas = {
   reset: withConfirmation({}),
 };
 const copy = {
-  login: ['Welcome back.', 'Sign in to continue your learning journey.', 'Sign in'],
-  register: ['Your next chapter starts here.', 'Create your Student account.', 'Create account'],
+  login: ['Welcome back.', 'A fresh perspective starts where you left off.', 'Sign in'],
+  register: [
+    'Your next chapter starts here.',
+    'Create your student account. Make room for progress.',
+    'Create account',
+  ],
   forgot: [
-    'A fresh start.',
-    'Enter your email to request a password reset link.',
+    'Let’s get you back in.',
+    'Enter your account email to request a password reset link.',
     'Send reset link',
   ],
-  reset: [
-    'Choose a new password.',
-    'Use a strong password you have not used elsewhere.',
-    'Reset password',
-  ],
+  reset: ['A fresh start.', 'Choose a unique password to secure your account.', 'Reset password'],
 };
 export function AuthPage({ mode }) {
   const session = useSession((state) => state.session);
@@ -36,7 +39,7 @@ export function AuthPage({ mode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [sent, setSent] = useState(false);
-  // Read before clearing the fragment. StrictMode may run the initializer twice, but effects run later.
+  // Capture the fragment before removing it; never forward a reset token to page navigation.
   const [resetToken] = useState(() =>
     new URLSearchParams(window.location.hash.slice(1)).get('token'),
   );
@@ -52,12 +55,24 @@ export function AuthPage({ mode }) {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(schemas[mode]) });
+  } = useForm({ resolver: zodResolver(schemas[mode]), defaultValues: { password: '' } });
   const [title, description, button] = copy[mode];
   const invalidReset = mode === 'reset' && !/^[a-f0-9]{64}$/.test(resetToken || '');
   if (session && (mode === 'login' || mode === 'register'))
-    return <Navigate to={session.user.role === 'student' ? '/dashboard' : '/admin'} replace />;
+    return (
+      <Navigate
+        to={
+          session.user.role === 'admin'
+            ? '/admin'
+            : mode === 'login'
+              ? safeReturn(location.state?.returnTo)
+              : '/dashboard'
+        }
+        replace
+      />
+    );
   async function submit(values) {
     try {
       if (mode === 'login') {
@@ -84,119 +99,142 @@ export function AuthPage({ mode }) {
     }
   }
   return (
-    <div className="auth-page">
-      <aside className="auth-story">
-        <Brand />
-        <div>
-          <p className="eyebrow">FOCUS ON WHAT'S NEXT</p>
-          <h2>
-            A stronger grasp.
-            <br />A clearer future.
-          </h2>
+    <AuthLayout>
+      <span className="portal-eyebrow">
+        {mode === 'register'
+          ? 'BEGIN WITH CONFIDENCE'
+          : mode === 'login'
+            ? 'YOUR LEARNING WORKSPACE'
+            : 'ACCOUNT RECOVERY'}
+      </span>
+      <h1>{title}</h1>
+      <p className="portal-auth-description">{description}</p>
+      {notice && mode === 'login' && (
+        <p className="ui-callout ui-tone-warning" role="status">
+          {notice}
+        </p>
+      )}
+      {invalidReset ? (
+        <div className="portal-auth-success">
+          <LockKeyhole size={28} />
+          <h2>Request a new link</h2>
           <p>
-            From your first journal entry to your next big idea. Make every examination a step
-            forward.
+            This reset link is missing or invalid. Reset links can only be used once and expire
+            after a limited time.
           </p>
+          <Button asChild>
+            <Link to="/forgot-password">Request reset link</Link>
+          </Button>
         </div>
-        <span>ACCOUNTANCY · ECONOMICS · BUSINESS & MORE</span>
-      </aside>
-      <main className="auth-main">
-        <div className="auth-mobile-brand">
-          <Brand />
+      ) : sent ? (
+        <div className="portal-auth-success" role="status">
+          <CheckCircle2 size={32} />
+          <h2>{sent === 'administrator' ? 'Your next step' : 'Check your inbox'}</h2>
+          <p>
+            {sent === 'administrator'
+              ? 'Contact your examination administrator to verify your identity and receive a password reset link. Automatic email is not configured for this site.'
+              : 'If this email belongs to an active account, a reset link will be sent. Check your inbox and spam folder.'}
+          </p>
+          <Button asChild variant="secondary">
+            <Link to="/login">Return to sign in</Link>
+          </Button>
         </div>
-        <div className="auth-card">
-          <p className="eyebrow">COMMERCE CAMPUS</p>
-          <h1>{title}</h1>
-          <p className="muted mb-7">{description}</p>
-          {notice && mode === 'login' && <Alert tone="info">{notice}</Alert>}
-          {invalidReset ? (
-            <Alert>
-              This reset link is missing or invalid.{' '}
-              <Link to="/forgot-password" className="text-link">
-                Request a new link
-              </Link>
-              .
-            </Alert>
-          ) : sent ? (
-            <Alert tone="success">
-              {sent === 'administrator'
-                ? 'Contact your examination administrator to verify your identity and receive a password reset link. Automatic email is not configured for this site.'
-                : 'If this email belongs to an active account, a reset link will be sent. Check your inbox and spam folder.'}{' '}
-              <Link className="text-link" to="/login">
-                Return to sign in
-              </Link>
-              .
-            </Alert>
-          ) : (
-            <form onSubmit={handleSubmit(submit)} noValidate>
-              {errors.root && <Alert>{errors.root.message}</Alert>}
-              {mode === 'register' && (
-                <Field
-                  label="Full name"
-                  autoComplete="name"
-                  registration={register('name')}
-                  error={errors.name}
-                  maxLength={120}
-                />
-              )}
-              {mode !== 'reset' && (
-                <Field
-                  label="Email address"
-                  type="email"
-                  autoComplete="email"
-                  registration={register('email')}
-                  error={errors.email}
-                />
-              )}
-              {mode !== 'forgot' && (
-                <Field
-                  label="Password"
-                  type="password"
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  registration={register('password')}
-                  error={errors.password}
-                  hint={
-                    mode !== 'login' ? 'At least 12 characters, at most 72 UTF-8 bytes.' : undefined
-                  }
-                />
-              )}
-              {(mode === 'register' || mode === 'reset') && (
-                <Field
-                  label="Confirm password"
-                  type="password"
-                  autoComplete="new-password"
-                  registration={register('password_confirmation')}
-                  error={errors.password_confirmation}
-                />
-              )}
-              {mode === 'login' && (
-                <div className="text-right mb-5">
-                  <Link to="/forgot-password" className="text-link">
-                    Forgot password?
-                  </Link>
-                </div>
-              )}
-              <button className="btn btn-primary w-full" disabled={isSubmitting}>
-                {isSubmitting ? 'Please wait…' : button}
-              </button>
-            </form>
+      ) : (
+        <form
+          className="portal-auth-fields"
+          onSubmit={handleSubmit(submit)}
+          noValidate
+          aria-label={
+            mode === 'login'
+              ? 'Sign in'
+              : mode === 'register'
+                ? 'Create student account'
+                : 'Password recovery'
+          }
+        >
+          {errors.root && (
+            <p className="ui-callout ui-tone-danger" role="alert">
+              {errors.root.message}
+            </p>
           )}
-          <p className="auth-switch">
-            {mode === 'login' ? (
-              <>
-                New here? <Link to="/register">Create an account</Link>
-              </>
-            ) : (
-              <>
-                Already have an account? <Link to="/login">Sign in</Link>
-              </>
-            )}
-          </p>
-          <Link to="/" className="muted text-sm">
-            Back to campus home
-          </Link>
-        </div>
-      </main>
-    </div>
+          {mode === 'register' && (
+            <Input
+              label="Full name"
+              autoComplete="name"
+              {...register('name')}
+              error={errors.name}
+              maxLength={120}
+              required
+            />
+          )}
+          {mode !== 'reset' && (
+            <Input
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              {...register('email')}
+              error={errors.email}
+              maxLength={254}
+              required
+            />
+          )}
+          {mode !== 'forgot' && (
+            <PasswordField
+              registration={register('password')}
+              error={errors.password}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              hint={
+                mode !== 'login' ? 'At least 12 characters; at most 72 UTF-8 bytes.' : undefined
+              }
+            />
+          )}
+          {(mode === 'register' || mode === 'reset') && (
+            <>
+              <PasswordStrength value={watch('password')} />
+              <PasswordField
+                label="Confirm password"
+                registration={register('password_confirmation')}
+                error={errors.password_confirmation}
+                autoComplete="new-password"
+              />
+            </>
+          )}
+          {mode === 'login' && (
+            <div className="portal-forgot-link">
+              <Link to="/forgot-password">Forgot password?</Link>
+            </div>
+          )}
+          <Button type="submit" size="lg" loading={isSubmitting} className="portal-auth-submit">
+            {button}
+          </Button>
+          {mode === 'register' && (
+            <p className="portal-form-note">
+              <LockKeyhole size={14} /> Your account is for student access. Administrator accounts
+              are managed separately.
+            </p>
+          )}
+          {mode === 'forgot' && (
+            <p className="portal-form-note">
+              <Mail size={16} /> We’ll show the recovery options available for this portal.
+            </p>
+          )}
+        </form>
+      )}
+      <p className="portal-auth-switch">
+        {mode === 'login' ? (
+          <>
+            New to the portal? <Link to="/register">Create an account</Link>
+          </>
+        ) : mode === 'register' ? (
+          <>
+            Already have an account? <Link to="/login">Sign in</Link>
+          </>
+        ) : (
+          <>
+            Remember your password? <Link to="/login">Sign in</Link>
+          </>
+        )}
+      </p>
+    </AuthLayout>
   );
 }

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AdminImport } from '../pages/admin/Import';
 import { client } from '../api/client';
+import { csvTemplate } from '../utils/admin';
 
 vi.mock('../api/client', () => ({ client: { post: vi.fn() } }));
 vi.mock('../components/admin/AdminUI', () => ({
@@ -42,8 +43,9 @@ async function start() {
   );
   await user.upload(
     screen.getByLabelText('CSV file'),
-    new File(['example'], 'questions.csv', { type: 'text/csv' }),
+    new File([csvTemplate], 'questions.csv', { type: 'text/csv' }),
   );
+  await screen.findByRole('heading', { name: 'Map your columns' });
   return user;
 }
 describe('CSV import review boundary', () => {
@@ -98,7 +100,7 @@ describe('CSV import review boundary', () => {
     await screen.findByRole('heading', { name: 'Preview · 1 rows' });
     await user.upload(
       screen.getByLabelText('CSV file'),
-      new File(['changed'], 'changed.csv', { type: 'text/csv' }),
+      new File([csvTemplate], 'changed.csv', { type: 'text/csv' }),
     );
     expect(
       screen.queryByRole('button', { name: 'Import validated questions' }),

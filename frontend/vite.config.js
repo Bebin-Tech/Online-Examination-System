@@ -12,7 +12,18 @@ export default defineConfig(({ mode }) => {
         '/api/v1': { target: env.API_PROXY_TARGET || 'http://127.0.0.1:8000', changeOrigin: true },
       },
     },
-    build: { sourcemap: false },
+    build: {
+      sourcemap: false,
+      rollupOptions: {
+        output: {
+          // Keep chart math independently cacheable without raising the warning threshold.
+          manualChunks(id) {
+            const normalized = id.replaceAll('\\', '/');
+            if (/\/node_modules\/(d3-[^/]+|victory-vendor)\//.test(normalized)) return 'chart-math';
+          },
+        },
+      },
+    },
     test: {
       include: ['src/**/*.test.{js,jsx}'],
       environment: 'jsdom',

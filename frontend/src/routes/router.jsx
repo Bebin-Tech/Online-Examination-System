@@ -1,53 +1,65 @@
-import { createBrowserRouter, Link, Navigate, useRouteError } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { SessionBoundary, Protected, StudentOnly, AdminOnly } from './SessionBoundary';
-import { Layout } from '../components/Layout';
-import { Alert, Loading } from '../components/UI';
-import { Landing } from '../pages/Landing';
-import { AuthPage } from '../pages/Auth';
+import { Loading } from '../components/UI';
+import { PublicLayout } from '../layouts/PublicLayout';
+import { RouteError, StatusPage } from '../pages/StatusPage';
 
 const page = (load, name) => async () => ({ Component: (await load())[name] });
+const authPage = (mode) => async () => {
+  const { AuthPage } = await import('../pages/Auth');
+  return { Component: () => <AuthPage key={mode} mode={mode} /> };
+};
 
-function RouteError() {
-  const error = useRouteError();
-  return (
-    <main className="container py-12">
-      <h1>{error?.status === 404 ? 'Page not found' : 'This page could not be displayed'}</h1>
-      <Alert tone="info">
-        {error?.status === 404
-          ? 'Check the address or return to your workspace.'
-          : 'Reload this page to try again. Saved examination answers remain on the server.'}
-      </Alert>
-      <Link className="btn btn-primary" to="/">
-        Campus home
-      </Link>
-    </main>
-  );
-}
 export function makeRouter() {
   return createBrowserRouter(
     [
+      ...(import.meta.env.DEV
+        ? [
+            {
+              path: '/design-system',
+              HydrateFallback: Loading,
+              lazy: page(() => import('../pages/DesignSystem'), 'DesignSystem'),
+            },
+          ]
+        : []),
       {
         element: <SessionBoundary />,
         HydrateFallback: Loading,
         errorElement: <RouteError />,
         children: [
-          { path: '/', element: <Landing /> },
+          {
+            element: <PublicLayout />,
+            children: [{ path: '/', lazy: page(() => import('../pages/Landing'), 'Landing') }],
+          },
+          { path: '/403', element: <StatusPage status={403} /> },
           ...[
             ['login', 'login'],
             ['register', 'register'],
             ['forgot-password', 'forgot'],
             ['reset-password', 'reset'],
-          ].map(([path, mode]) => ({ path, element: <AuthPage key={mode} mode={mode} /> })),
+          ].map(([path, mode]) => ({ path, lazy: authPage(mode) })),
           {
             element: <Protected />,
             children: [
               {
-                element: <Layout />,
+                lazy: page(() => import('../components/Layout'), 'Layout'),
                 children: [
                   { path: '/account', lazy: page(() => import('../pages/Profile'), 'Profile') },
                   {
                     element: <AdminOnly />,
                     children: [
+                      {
+                        path: '/admin/analytics',
+                        lazy: page(() => import('../pages/admin/Insights'), 'AdminAnalytics'),
+                      },
+                      {
+                        path: '/admin/audit-logs',
+                        lazy: page(() => import('../pages/admin/Insights'), 'AdminAuditLog'),
+                      },
+                      {
+                        path: '/admin/settings',
+                        lazy: page(() => import('../pages/Profile'), 'Profile'),
+                      },
                       {
                         path: '/admin',
                         lazy: page(() => import('../pages/admin/Dashboard'), 'AdminDashboard'),
@@ -123,7 +135,7 @@ export function makeRouter() {
             ],
           },
           { path: '/home', element: <Navigate to="/dashboard" replace /> },
-          { path: '*', element: <RouteError /> },
+          { path: '*', element: <StatusPage /> },
         ],
       },
     ],

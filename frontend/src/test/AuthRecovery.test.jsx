@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthPage } from '../pages/Auth';
 import { post } from '../api/client';
+import { ThemeProvider } from '../components/shared/ThemeProvider';
 import { useSession } from '../store/session';
 
 vi.mock('../api/client', () => ({ post: vi.fn() }));
@@ -15,9 +16,15 @@ beforeEach(() => {
 
 async function requestRecovery(result) {
   post.mockResolvedValue(result);
-  render(<MemoryRouter><AuthPage mode="forgot" /></MemoryRouter>);
+  render(
+    <MemoryRouter>
+      <ThemeProvider>
+        <AuthPage mode="forgot" />
+      </ThemeProvider>
+    </MemoryRouter>,
+  );
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText('Email address'), 'student@example.test');
+  await user.type(screen.getByRole('textbox', { name: 'Email address' }), 'student@example.test');
   await user.click(screen.getByRole('button', { name: 'Send reset link' }));
 }
 

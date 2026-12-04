@@ -1,0 +1,32 @@
+.cep .formatted-text {
+  overflow-wrap: anywhere;
+}
+.cep .ui-row-open {
+  min-height: 44px;
+}
+.cep .ui-menu-item {
+  min-height: 44px;
+}
+@media (max-width: 360px) {
+  /* Keep the full brand and 44px menu target; the primary CTA remains in the hero. */
+  .portal-public-nav .portal-nav-actions > a {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .cep :is(.ui-badge, .ui-question-number, .ui-option-letter, .ui-nav-link.is-active) {
+    border: 1px solid CanvasText;
+  }
+  .cep .ui-radio-card:has(input:checked),
+  .cep .ui-question-number[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .cep .ui-check input {
+    appearance: auto;
+    accent-color: auto;
+  }
+  .cep .ui-check-control > svg {
+    display: none;
+  }
+}

@@ -1,3 +1,5 @@
+import { AttemptReviewDrawer } from './Insights';
+import { AdminTable } from '../../features/admin/ui';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { client } from '../../api/client';
@@ -10,7 +12,7 @@ import {
   PageTitle,
   Pagination,
   Select,
-} from '../../components/UI';
+} from '../../features/admin/ui';
 import {
   ExamPicker,
   PendingNotice,
@@ -37,6 +39,7 @@ export function AdminResults() {
   const [draft, setDraft] = useState(list.values);
   const appliedKey = JSON.stringify(list.values);
   useEffect(() => setDraft(JSON.parse(appliedKey)), [appliedKey]);
+  const [reviewId, setReviewId] = useState(null);
   const [exporting, setExporting] = useState('');
   const [error, setError] = useState(null);
   function apply(event) {
@@ -200,6 +203,7 @@ export function AdminResults() {
           that subject; the score remains the complete attempt score.
         </p>
       </form>
+      <AttemptReviewDrawer id={reviewId} onClose={() => setReviewId(null)} />
       {error && <Failure error={error} />}
       <ResourceState resource={list}>
         {(data) => (
@@ -210,7 +214,19 @@ export function AdminResults() {
             </p>
             {data.items.length ? (
               <div className="panel table-wrap">
-                <table className="data-table">
+                <AdminTable
+                  caption="Administrator results"
+                  columnKeys={[
+                    'student_name',
+                    'exam_title',
+                    'submitted_at',
+                    'percentage',
+                    'passed',
+                    'actions',
+                  ]}
+                  sort={{ key: list.values.sort, direction: list.values.direction }}
+                  onSort={(next) => list.update({ sort: next.key, direction: next.direction })}
+                >
                   <thead>
                     <tr>
                       <th>Student</th>
@@ -223,7 +239,7 @@ export function AdminResults() {
                   </thead>
                   <tbody>
                     {data.items.map((item) => (
-                      <tr key={item.id}>
+                      <tr key={item.id} onClick={() => setReviewId(item.id)}>
                         <td>
                           <strong>{item.student_name}</strong>
                           <span className="block muted text-sm">
@@ -254,7 +270,7 @@ export function AdminResults() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             ) : (
               <Empty title="No matching results">

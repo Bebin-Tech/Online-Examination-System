@@ -1,3 +1,10 @@
+import { BankBulkActions } from '../../features/admin/actions';
+import {
+  LiveQuestionPreview,
+  QuestionSidebar,
+  RichTextField,
+} from '../../features/admin/QuestionTools';
+import { AdminTable } from '../../features/admin/ui';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -15,7 +22,7 @@ import {
   PageTitle,
   Pagination,
   Select,
-} from '../../components/UI';
+} from '../../features/admin/ui';
 import {
   Check,
   ExamPicker,
@@ -34,6 +41,7 @@ export function AdminQuestions() {
     subject: '',
     difficulty: '',
   });
+  const [selected, setSelected] = useState([]);
   const [search, setSearch] = useState(list.values.search);
   const [target, setTarget] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -108,12 +116,24 @@ export function AdminQuestions() {
         </Select>
         <button className="btn btn-primary">Search</button>
       </form>
+      <BankBulkActions
+        selected={selected}
+        onComplete={() => {
+          setSelected([]);
+          list.reload();
+        }}
+      />
       <ResourceState resource={list}>
         {(data) => (
           <>
             {data.items.length ? (
               <div className="panel table-wrap">
-                <table className="data-table question-table">
+                <AdminTable
+                  caption="Question bank"
+                  selectable
+                  selectedIds={selected}
+                  onSelectionChange={setSelected}
+                >
                   <thead>
                     <tr>
                       <th>Question</th>
@@ -124,7 +144,7 @@ export function AdminQuestions() {
                   </thead>
                   <tbody>
                     {data.items.map((question) => (
-                      <tr key={question.id}>
+                      <tr key={question.id} data-record-id={question.id}>
                         <td>
                           <strong>{question.prompt}</strong>
                           <span className="block muted text-sm">
@@ -159,7 +179,7 @@ export function AdminQuestions() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             ) : (
               <Empty title="No matching questions">
@@ -260,129 +280,154 @@ function QuestionForm({ question, examId }) {
       >
         Each question has four distinct options and exactly one correct answer.
       </PageTitle>
-      <form noValidate className="admin-form" onSubmit={handleSubmit(save)}>
-        {errors.root && <Alert>{errors.root.message}</Alert>}
-        {uncertain && (
-          <Alert tone="warning">
-            Creation could not be confirmed. Check the{' '}
-            <Link className="text-link" to={`/admin/questions?exam_id=${watch('exam_id')}`}>
-              question library
-            </Link>{' '}
-            before adding another copy.
-          </Alert>
-        )}
-        <fieldset disabled={isSubmitting}>
-          <div className="admin-editor-grid">
-            <section className="panel">
-              <h2>Question and explanation</h2>
-              <ExamPicker
-                all={false}
-                disabled={!!question}
-                value={watch('exam_id')}
-                onChange={(value) =>
-                  setValue('exam_id', value, { shouldValidate: true, shouldDirty: true })
-                }
-                error={errors.exam_id}
-              />
-              <div className="form-grid">
-                <Select label="Subject" registration={register('subject')} error={errors.subject}>
-                  {subjects.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </Select>
-                <Select
-                  label="Difficulty"
-                  registration={register('difficulty')}
-                  error={errors.difficulty}
-                >
-                  {['easy', 'medium', 'hard'].map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </Select>
-              </div>
-              <TextArea
-                label="Question text"
-                registration={register('prompt')}
-                error={errors.prompt}
-                rows={5}
-                maxLength={10000}
-              />
-              <TextArea
-                label="Explanation after submission"
-                registration={register('explanation')}
-                error={errors.explanation}
-                rows={4}
-                maxLength={10000}
-              />
-              <div className="form-grid">
-                <Field
-                  label="Marks override"
-                  registration={register('marks_override')}
-                  error={errors.marks_override}
-                  inputMode="decimal"
-                  hint="Blank uses the exam default."
-                />
-                <Field
-                  label="Negative marks override"
-                  registration={register('negative_marks_override')}
-                  error={errors.negative_marks_override}
-                  inputMode="decimal"
-                  hint="Blank uses the exam default. Effective penalties cannot exceed marks."
-                />
-              </div>
-              <Field
-                label="Question position"
-                type="number"
-                min="1"
-                max="65535"
-                registration={register('position')}
-                error={errors.position}
-                hint="Leave blank to append a new question."
-              />
-              <Check label="Active question" registration={register('is_active')} />
-            </section>
-            <section className="panel">
-              <h2>Answer options</h2>
-              <p className="muted text-sm mb-5 mt-2">
-                Select the correct answer. Students only see the answer key after finalization.
-              </p>
-              {optionError && <Alert>{optionError}</Alert>}
-              <fieldset>
-                <legend className="sr-only">Select exactly one correct option</legend>
-                {['A', 'B', 'C', 'D'].map((letter, index) => (
-                  <div className="option-editor" key={letter}>
-                    <Field
-                      label={`Option ${letter}`}
-                      registration={register(`options.${index}.text`)}
-                      error={errors.options?.[index]?.text}
-                      maxLength={1000}
-                    />
-                    <label className="check-field">
-                      <input type="radio" value={String(index)} {...register('correct_index')} />
-                      <span>Correct answer {letter}</span>
-                    </label>
-                  </div>
-                ))}
-              </fieldset>
-              {errors.correct_index && (
-                <p className="field-error">{errors.correct_index.message}</p>
-              )}
-              <Alert tone="info">
-                Editing a question affects future attempts. Existing attempts continue to use their
-                immutable snapshot.
+      <div className="admin-question-workspace">
+        <QuestionSidebar
+          examId={watch('exam_id')}
+          currentId={question?.id}
+          onPositionsSaved={(positions) => {
+            const current = positions.find((item) => item.id === question?.id);
+            if (current) setValue('position', current.position);
+          }}
+        />
+        <div>
+          <form noValidate className="admin-form" onSubmit={handleSubmit(save)}>
+            {errors.root && <Alert>{errors.root.message}</Alert>}
+            {uncertain && (
+              <Alert tone="warning">
+                Creation could not be confirmed. Check the{' '}
+                <Link className="text-link" to={`/admin/questions?exam_id=${watch('exam_id')}`}>
+                  question library
+                </Link>{' '}
+                before adding another copy.
               </Alert>
-            </section>
-          </div>
-          <div className="form-actions">
-            <Link className="btn btn-outline" to="/admin/questions">
-              Cancel
-            </Link>
-            <button className="btn btn-primary" disabled={isSubmitting || uncertain}>
-              {isSubmitting ? 'Saving…' : 'Save question'}
-            </button>
-          </div>
-        </fieldset>
-      </form>
+            )}
+            <fieldset disabled={isSubmitting}>
+              <div className="admin-editor-grid">
+                <section className="panel">
+                  <h2>Question and explanation</h2>
+                  <ExamPicker
+                    all={false}
+                    disabled={!!question}
+                    value={watch('exam_id')}
+                    onChange={(value) =>
+                      setValue('exam_id', value, { shouldValidate: true, shouldDirty: true })
+                    }
+                    error={errors.exam_id}
+                  />
+                  <div className="form-grid">
+                    <Select
+                      label="Subject"
+                      registration={register('subject')}
+                      error={errors.subject}
+                    >
+                      {subjects.map((value) => (
+                        <option key={value}>{value}</option>
+                      ))}
+                    </Select>
+                    <Select
+                      label="Difficulty"
+                      registration={register('difficulty')}
+                      error={errors.difficulty}
+                    >
+                      {['easy', 'medium', 'hard'].map((value) => (
+                        <option key={value}>{value}</option>
+                      ))}
+                    </Select>
+                  </div>
+                  <RichTextField
+                    value={watch('prompt')}
+                    onValueChange={(value) =>
+                      setValue('prompt', value, { shouldDirty: true, shouldValidate: true })
+                    }
+                    label="Question text"
+                    registration={register('prompt')}
+                    error={errors.prompt}
+                    rows={5}
+                    maxLength={10000}
+                  />
+                  <TextArea
+                    label="Explanation after submission"
+                    registration={register('explanation')}
+                    error={errors.explanation}
+                    rows={4}
+                    maxLength={10000}
+                  />
+                  <div className="form-grid">
+                    <Field
+                      label="Marks override"
+                      registration={register('marks_override')}
+                      error={errors.marks_override}
+                      inputMode="decimal"
+                      hint="Blank uses the exam default."
+                    />
+                    <Field
+                      label="Negative marks override"
+                      registration={register('negative_marks_override')}
+                      error={errors.negative_marks_override}
+                      inputMode="decimal"
+                      hint="Blank uses the exam default. Effective penalties cannot exceed marks."
+                    />
+                  </div>
+                  <Field
+                    label="Question position"
+                    type="number"
+                    min="1"
+                    max="65535"
+                    registration={register('position')}
+                    error={errors.position}
+                    hint="Leave blank to append a new question."
+                  />
+                  <Check label="Active question" registration={register('is_active')} />
+                </section>
+                <section className="panel">
+                  <h2>Answer options</h2>
+                  <p className="muted text-sm mb-5 mt-2">
+                    Select the correct answer. Students only see the answer key after finalization.
+                  </p>
+                  {optionError && <Alert>{optionError}</Alert>}
+                  <fieldset>
+                    <legend className="sr-only">Select exactly one correct option</legend>
+                    {['A', 'B', 'C', 'D'].map((letter, index) => (
+                      <div className="option-editor" key={letter}>
+                        <Field
+                          label={`Option ${letter}`}
+                          registration={register(`options.${index}.text`)}
+                          error={errors.options?.[index]?.text}
+                          maxLength={1000}
+                        />
+                        <label className="check-field">
+                          <input
+                            type="radio"
+                            value={String(index)}
+                            {...register('correct_index')}
+                          />
+                          <span>Correct answer {letter}</span>
+                        </label>
+                      </div>
+                    ))}
+                  </fieldset>
+                  {errors.correct_index && (
+                    <p className="field-error">{errors.correct_index.message}</p>
+                  )}
+                  <Alert tone="info">
+                    Editing a question affects future attempts. Existing attempts continue to use
+                    their immutable snapshot.
+                  </Alert>
+                </section>
+              </div>
+              <div className="form-actions">
+                <Link className="btn btn-outline" to="/admin/questions">
+                  Cancel
+                </Link>
+                <button className="btn btn-primary" disabled={isSubmitting || uncertain}>
+                  {isSubmitting ? 'Saving…' : 'Save question'}
+                </button>
+              </div>
+            </fieldset>
+          </form>
+          <LiveQuestionPreview values={watch()} />
+        </div>
+      </div>
     </>
   );
 }

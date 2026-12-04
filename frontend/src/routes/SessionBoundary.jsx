@@ -1,17 +1,26 @@
 import { useEffect } from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { get } from '../api/client';
 import { useSession } from '../store/session';
 import { Failure, Loading } from '../components/UI';
 import { useState } from 'react';
+import { Button, Dialog } from '../components/ui/index.js';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export function SessionBoundary() {
+  usePageTitle();
+  const notice = useSession((state) => state.notice);
+  const [dismissedNotice, setDismissedNotice] = useState('');
   const [error, setError] = useState(null);
   const [retry, setRetry] = useState(0);
   const ready = useSession((state) => state.ready);
   useEffect(() => {
     let live = true;
     const original = useSession.getState().session;
+    if (import.meta.env.DEV && import.meta.env.VITE_STUDENT_PREVIEW === 'true') {
+      useSession.getState().markReady();
+      return;
+    }
     if (!original) {
       useSession.getState().markReady();
       return;
@@ -50,7 +59,29 @@ export function SessionBoundary() {
         )}
       </main>
     );
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <Dialog
+        open={!!notice && dismissedNotice !== notice}
+        onOpenChange={(open) => {
+          if (!open) setDismissedNotice(notice);
+        }}
+        title="Your session has ended"
+        description="Sign in again to continue with secure access."
+        footer={
+          <Button asChild onClick={() => setDismissedNotice(notice)}>
+            <Link to="/login">Continue to sign in</Link>
+          </Button>
+        }
+      >
+        <p>
+          Answers already saved to the server are preserved. Your exam timer continues to follow its
+          original deadline.
+        </p>
+      </Dialog>
+    </>
+  );
 }
 export function Protected() {
   const session = useSession((state) => state.session);

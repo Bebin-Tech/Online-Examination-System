@@ -1,12 +1,39 @@
+import { FormattedText } from '../components/shared/FormattedText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle2, Flag, CloudUpload, Clock3 } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  Grid2X2,
+  PanelRightClose,
+  PanelRightOpen,
+  RotateCcw,
+  ShieldCheck,
+} from 'lucide-react';
 import { useAttempt } from '../hooks/useAttempt';
 import { useIntegrity } from '../hooks/useIntegrity';
-import { IntegrityPanel } from '../components/IntegrityPanel';
-import { Alert, Badge, Failure, Loading, Modal } from '../components/UI';
-import { clock, number } from '../utils/format';
+import { useSession } from '../store/session';
 import { useToasts } from '../store/toasts';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  Drawer,
+  LoadingSkeleton,
+  ProgressBar,
+  RadioCard,
+} from '../components/ui/index.js';
+import { ErrorState } from '../components/shared/Patterns';
+import { CountdownTimer, QuestionNavigator } from '../components/shared/ExamControls';
+import {
+  ActivityStatus,
+  ExamNotice,
+  SaveIndicator,
+  SubmissionSummary,
+} from '../features/exam/components';
+import { number } from '../utils/format';
 
 export function ExamRoom() {
   const { id } = useParams();
@@ -15,41 +42,95 @@ export function ExamRoom() {
   const [confirm, setConfirm] = useState(false);
   const [reloadConfirm, setReloadConfirm] = useState(false);
   const [finalizing, setFinalizing] = useState(false);
+  const [navigatorOpen, setNavigatorOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [warning, setWarning] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const [leaveError, setLeaveError] = useState('');
+  const [leaving, setLeaving] = useState(false);
+  const [online, setOnline] = useState(() => navigator.onLine);
   const scope = useRef(null);
+  const heading = useRef(null);
   const autoStarted = useRef(false);
+  const manualSubmission = useRef(null);
   const allowNavigation = useRef(false);
+  const seenWarning = useRef(0);
+  const restored = useRef(null);
+  const previousQuestion = useRef(null);
+  const drawerSelected = useRef(false);
   const navigate = useNavigate();
+  const userId = useSession((store) => store.session?.user.id) || 0;
   const { attempt, remaining } = state;
   const active = attempt?.status === 'in_progress' && !state.result;
+  const locked = !active || remaining <= 0 || state.submitting || state.conflict || finalizing;
+  const questionIndex = Math.max(0, Math.min(index, (attempt?.questions.length || 1) - 1));
+  const question = attempt?.questions[questionIndex];
   const integrity = useIntegrity(
     id,
     !!active && remaining > 0 && !state.submitting && !finalizing,
     scope,
   );
+  const blocker = useBlocker(() => active && !allowNavigation.current);
   const submitExam = useCallback(
     async (automatic = false) => {
       setFinalizing(true);
+      setSubmitError('');
       try {
-        // Activity delivery is best effort: never delay a deadline save or grading
-        // behind a slow logging request. The queue retains its own retry state.
+        // Activity is best effort; a slow logging request must never hold up deadline grading.
         integrity.queue.flush().catch(() => {});
-        return await engine.submit(automatic || engine.getSnapshot().remaining <= 0);
+        // Let an earlier manual operation settle first. If its save fails at the
+        // deadline, the automatic path must still reach server finalization.
+        if (automatic && manualSubmission.current) {
+          await manualSubmission.current.catch(() => {});
+          setSubmitError('');
+        }
+        const operation = engine.submit(automatic || engine.getSnapshot().remaining <= 0);
+        if (!automatic) manualSubmission.current = operation;
+        try {
+          return await operation;
+        } finally {
+          if (manualSubmission.current === operation) manualSubmission.current = null;
+        }
+      } catch (error) {
+        setSubmitError(error.message || 'Submission could not be confirmed. Please retry.');
+        throw error;
       } finally {
         setFinalizing(false);
       }
     },
     [engine, integrity.queue],
   );
-  const blocker = useBlocker(() => active && !allowNavigation.current);
   useEffect(() => {
-    function beforeUnload(event) {
+    autoStarted.current = false;
+    allowNavigation.current = false;
+    restored.current = null;
+    previousQuestion.current = null;
+    seenWarning.current = 0;
+    setIndex(0);
+    setConfirm(false);
+    setNavigatorOpen(false);
+    setWarning('');
+    setReloadConfirm(false);
+    setSubmitError('');
+  }, [id]);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  useEffect(() => {
+    function unload(event) {
       if (engine.getSnapshot().dirtyCount) {
         event.preventDefault();
         event.returnValue = '';
       }
     }
-    window.addEventListener('beforeunload', beforeUnload);
-    return () => window.removeEventListener('beforeunload', beforeUnload);
+    window.addEventListener('beforeunload', unload);
+    return () => window.removeEventListener('beforeunload', unload);
   }, [engine]);
   useEffect(() => {
     if (state.result || (attempt && attempt.status !== 'in_progress')) {
@@ -68,319 +149,554 @@ export function ExamRoom() {
     if (active && remaining === 0 && !autoStarted.current) {
       autoStarted.current = true;
       setConfirm(false);
+      setReloadConfirm(false);
+      setNavigatorOpen(false);
+      setWarning('');
       submitExam(true).catch(() => {});
     }
   }, [active, remaining, submitExam]);
-  if (state.loading) return <Loading text="Restoring your saved examination…" />;
-  if (state.error) return <Failure error={state.error} retry={() => engine.load()} />;
-  if (!attempt) return null;
-  const question = attempt.questions[Math.min(index, attempt.questions.length - 1)];
-  const answered = attempt.questions.filter((value) => value.selected_option_id != null).length;
-  const reviewed = attempt.questions.filter((value) => value.marked_for_review).length;
-  const locked = !active || remaining <= 0 || state.submitting || state.conflict || finalizing;
-  function move(next) {
-    setIndex(next);
+  useEffect(() => {
+    const sequence = integrity.warningSequence || 0;
+    if (sequence > seenWarning.current) {
+      seenWarning.current = sequence;
+      if (['tab_hidden', 'fullscreen_exit'].includes(integrity.lastEventType))
+        setWarning(integrity.lastWarning);
+    }
+  }, [integrity.warningSequence, integrity.lastEventType, integrity.lastWarning]);
+  useEffect(() => {
+    if (attempt && restored.current !== attempt.id) {
+      restored.current = attempt.id;
+      try {
+        const saved = Number(sessionStorage.getItem(`commerce.question.v1:${userId}:${id}`));
+        const position = attempt.questions.findIndex((item) => item.id === saved);
+        setIndex(position >= 0 ? position : 0);
+      } catch {
+        /* A storage restriction must not interrupt answering. */
+      }
+    }
+  }, [attempt, id, userId]);
+  useEffect(() => {
+    if (question && previousQuestion.current !== question.id) {
+      if (previousQuestion.current !== null) {
+        heading.current?.focus({ preventScroll: true });
+        heading.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+      }
+      previousQuestion.current = question.id;
+    }
+  }, [question]);
+  const dialogOpen =
+    confirm || reloadConfirm || navigatorOpen || !!warning || blocker.state === 'blocked';
+  useEffect(() => {
+    function shortcuts(event) {
+      if (
+        locked ||
+        dialogOpen ||
+        !question ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (
+        target?.closest(
+          'input:not([type="radio"]),textarea,select,[contenteditable]:not([contenteditable="false"]),[role="dialog"],[role="alertdialog"]',
+        ) ||
+        document.querySelector('[role="dialog"],[role="alertdialog"]')
+      )
+        return;
+      const key = event.key.toLowerCase();
+      const optionIndex = /^[1-4]$/.test(key)
+        ? Number(key) - 1
+        : /^[a-d]$/.test(key)
+          ? key.charCodeAt(0) - 97
+          : -1;
+      const option = question.options[optionIndex];
+      if (!option) return;
+      event.preventDefault();
+      if (question.selected_option_id !== option.id)
+        engine.edit(question.id, { selected_option_id: option.id });
+    }
+    window.addEventListener('keydown', shortcuts);
+    return () => window.removeEventListener('keydown', shortcuts);
+  }, [locked, dialogOpen, question, engine]);
+  function move(next, fromDrawer = false) {
+    const position = Math.max(0, Math.min(next, attempt.questions.length - 1));
+    setIndex(position);
+    try {
+      sessionStorage.setItem(
+        `commerce.question.v1:${userId}:${id}`,
+        String(attempt.questions[position].id),
+      );
+    } catch {
+      /* Continue with in-memory navigation. */
+    }
+    if (fromDrawer) {
+      drawerSelected.current = true;
+      setNavigatorOpen(false);
+    }
     if (state.dirtyCount && !locked) engine.flush().catch(() => {});
   }
   async function leave() {
+    setLeaving(true);
+    setLeaveError('');
     try {
       await engine.flush();
-      await integrity.queue.flush().catch(() => {});
+      integrity.queue.flush().catch(() => {});
       allowNavigation.current = true;
       blocker.proceed();
-    } catch {
-      blocker.reset();
+    } catch (error) {
+      setLeaveError(error.message || 'Save could not be confirmed. Keep this tab open and retry.');
+    } finally {
+      setLeaving(false);
     }
   }
+  async function retryConnection() {
+    try {
+      if (remaining <= 0) await submitExam(true);
+      else {
+        await engine.flush();
+        await engine.refresh();
+      }
+    } catch {
+      /* The coordinator retains the failed payload and presents the save error. */
+    }
+  }
+  if (state.loading)
+    return (
+      <div className="exam-loading">
+        <p className="portal-eyebrow">YOUR EXAMINATION WORKSPACE</p>
+        <h1>Restoring your examination.</h1>
+        <p>Loading the server’s saved answers and remaining time.</p>
+        <Card>
+          <LoadingSkeleton label="Restoring your saved examination" rows={5} />
+        </Card>
+      </div>
+    );
+  if (state.error)
+    return (
+      <div className="exam-loading">
+        <h1>Let’s reconnect.</h1>
+        <ErrorState error={state.error} onRetry={() => engine.load()} />
+      </div>
+    );
+  if (!attempt || !question)
+    return (
+      <div className="exam-loading">
+        <ErrorState
+          title="The examination could not be displayed"
+          error={{
+            message: 'No questions were returned. Reload to check the server’s attempt state.',
+          }}
+          onRetry={() => engine.load()}
+        />
+      </div>
+    );
+  const answered = attempt.questions.filter((item) => item.selected_option_id != null).length;
+  const reviewed = attempt.questions.filter((item) => item.marked_for_review).length;
+  const submitting = state.submitting || finalizing;
+  const navigateQuestions = (
+    <QuestionNavigator
+      questions={attempt.questions}
+      currentIndex={questionIndex}
+      onSelect={(position) => move(position)}
+      disabled={submitting}
+    />
+  );
   return (
-    <div ref={scope}>
-      <div className="exam-heading">
-        <div>
-          <p className="eyebrow">ATTEMPT {attempt.attempt_number} · EXAMINATION IN PROGRESS</p>
-          <h1>{attempt.exam.title}</h1>
-        </div>
-        <div
-          className={`timer ${remaining < 60000 ? 'timer-urgent' : ''}`}
-          role="timer"
-          aria-label="Time remaining"
-          aria-live="off"
-        >
-          <Clock3 size={22} />
-          <div>
-            <span>TIME REMAINING</span>
-            <strong>{clock(remaining)}</strong>
-          </div>
-        </div>
-      </div>
-      <div className="save-bar">
-        <span className={state.dirtyCount || state.saveError ? 'unsaved' : 'saved'}>
-          {state.saving ? <CloudUpload size={17} /> : <CheckCircle2 size={17} />}
-          {state.saving
-            ? 'Saving answers…'
-            : state.conflict
-              ? 'Save conflict — review required'
-              : state.dirtyCount
-                ? `${state.dirtyCount} unsaved change${state.dirtyCount > 1 ? 's' : ''}`
-                : 'All answers saved'}
-        </span>
-        <span>
-          {answered} of {attempt.questions.length} answered
-        </span>
-        {state.dirtyCount > 0 && (
-          <button
-            className="text-link"
-            disabled={state.saving || state.submitting || state.conflict || remaining === 0}
-            onClick={() => engine.flush().catch(() => {})}
-          >
-            Save now
-          </button>
-        )}
-      </div>
-      {remaining === 0 && (
-        <Alert tone="warning">
-          Time is up. Answering is closed.{' '}
-          {state.submitting
-            ? 'Submitting your saved answers…'
-            : 'If submission did not complete, retry below. Your server deadline remains in effect.'}
-        </Alert>
-      )}
-      {state.saveError && (
-        <Alert
-          action={
-            state.conflict && remaining > 0 ? (
-              <button className="btn btn-outline" onClick={() => setReloadConfirm(true)}>
-                Reload server's saved version
-              </button>
-            ) : (
-              <button
-                className="btn btn-outline"
-                disabled={state.saving || state.submitting}
-                onClick={() =>
-                  remaining === 0
-                    ? submitExam(true).catch(() => {})
-                    : engine
-                        .flush()
-                        .then(() => engine.refresh())
-                        .catch(() => {})
-                }
-              >
-                {remaining === 0 ? 'Retry submission' : 'Retry save / connection'}
-              </button>
-            )
-          }
-        >
-          {state.saveError.message}
-          {state.saveError.retryAfter > 0 &&
-            ` Wait ${state.saveError.retryAfter} seconds before retrying.`}
-          {state.dirtyCount > 0 && ' Your unsaved changes remain in this tab. Keep it open.'}
-        </Alert>
-      )}
-      <div className="exam-room-grid">
-        <section className="panel question-panel" aria-labelledby="question-title">
-          <div className="question-meta">
-            <span className="eyebrow">
-              QUESTION {index + 1} OF {attempt.questions.length}
+    <div className="exam-room" ref={scope}>
+      <header className="exam-sticky-header">
+        <div className="exam-header-inner">
+          <div className="exam-header-title">
+            <span className="portal-eyebrow">
+              <ShieldCheck size={14} /> EXAMINATION IN PROGRESS · ATTEMPT {attempt.attempt_number}
             </span>
-            <Badge>{question.subject}</Badge>
+            <h1>{attempt.exam.title}</h1>
           </div>
-          <h2 id="question-title" className="question-prompt">
-            {question.prompt}
-          </h2>
-          <p className="muted text-sm mb-6">
-            {number(question.marks)} marks ·{' '}
-            {Number(question.negative_marks)
-              ? `${number(question.negative_marks)} deducted for a wrong answer`
-              : 'No negative marking'}
-          </p>
-          <fieldset disabled={locked}>
-            <legend className="sr-only">Choose one answer for question {index + 1}</legend>
-            <div className="answer-options">
-              {question.options.map((option, optionIndex) => (
-                <label
-                  key={option.id}
-                  className={`answer-option ${question.selected_option_id === option.id ? 'selected' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name={`question-${question.id}`}
-                    checked={question.selected_option_id === option.id}
-                    onChange={() => engine.edit(question.id, { selected_option_id: option.id })}
-                  />
-                  <span className="option-letter" aria-hidden="true">
-                    {String.fromCharCode(65 + optionIndex)}
-                  </span>
-                  <span>{option.text}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="question-tools">
-            <button
-              className={`btn btn-plain ${question.marked_for_review ? 'review-marked' : ''}`}
-              disabled={locked}
-              aria-pressed={question.marked_for_review}
-              onClick={() =>
-                engine.edit(question.id, { marked_for_review: !question.marked_for_review })
+          <CountdownTimer remainingMs={remaining} />
+          <Button
+            className="exam-header-submit"
+            onClick={() => setConfirm(true)}
+            disabled={locked || !online}
+            loading={submitting}
+          >
+            Submit exam
+          </Button>
+          <div className="exam-header-progress">
+            <ProgressBar
+              value={answered}
+              max={attempt.questions.length}
+              label="Questions answered"
+            />
+            <span>
+              {answered} / {attempt.questions.length} answered
+            </span>
+          </div>
+        </div>
+      </header>
+      <div className={`exam-body ${collapsed ? 'is-collapsed' : ''}`}>
+        <div className="exam-status-row">
+          <SaveIndicator state={state} online={online} />
+          <span className="exam-autosave-note">Autosaves every 10 seconds</span>
+          {state.dirtyCount > 0 && remaining > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={state.saving || submitting || state.conflict || !online}
+              onClick={() => engine.flush().catch(() => {})}
+            >
+              Save now
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            className="exam-mobile-questions"
+            aria-expanded={navigatorOpen}
+            onClick={() => setNavigatorOpen(true)}
+          >
+            <Grid2X2 size={16} />
+            Questions
+          </Button>
+          {collapsed && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="exam-desktop-nav-toggle"
+              onClick={() => setCollapsed(false)}
+            >
+              <PanelRightOpen size={17} />
+              Show navigator
+            </Button>
+          )}
+        </div>
+        <div className="exam-notices">
+          {!online && (
+            <ExamNotice title="You’re offline">
+              <span>
+                Keep this tab open. Unsaved changes stay in this tab until the server receives them.
+                Your timer continues.
+              </span>
+            </ExamNotice>
+          )}
+          {remaining <= 0 && (
+            <ExamNotice
+              title="Time is up. Answering is closed."
+              tone="warning"
+              action={
+                !submitting && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => submitExam(true).catch(() => {})}
+                  >
+                    Retry submission
+                  </Button>
+                )
               }
             >
-              <Flag size={17} />
-              {question.marked_for_review ? 'Marked for review' : 'Mark for review'}
-            </button>
-            <button
-              className="btn btn-plain"
-              disabled={locked || question.selected_option_id == null}
-              onClick={() => engine.edit(question.id, { selected_option_id: null })}
+              {submitting
+                ? 'Submitting your saved answers…'
+                : 'If submission has not completed, reconnect and retry. Your original deadline remains in effect.'}
+            </ExamNotice>
+          )}
+          {state.saveError && (
+            <ExamNotice
+              title={
+                state.conflict
+                  ? 'Another tab changed this attempt.'
+                  : 'Save or submission could not be confirmed.'
+              }
+              tone="danger"
+              action={
+                state.conflict && remaining > 0 ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={submitting}
+                    onClick={() => setReloadConfirm(true)}
+                  >
+                    Reload saved answers
+                  </Button>
+                ) : (
+                  remaining > 0 && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={state.saving || submitting}
+                      onClick={retryConnection}
+                    >
+                      Retry save / connection
+                    </Button>
+                  )
+                )
+              }
             >
-              Clear answer
-            </button>
-          </div>
-          <div className="question-navigation">
-            <button
-              className="btn btn-outline"
-              disabled={index === 0}
-              onClick={() => move(index - 1)}
+              <p>
+                {state.saveError.message}
+                {state.saveError.retryAfter > 0 &&
+                  ` Wait ${state.saveError.retryAfter} seconds before retrying.`}
+              </p>
+              {state.dirtyCount > 0 && (
+                <p>Your unsaved changes remain in this tab. Keep it open.</p>
+              )}
+            </ExamNotice>
+          )}
+          {!state.saveError && submitError && !submitting && (
+            <ExamNotice title="Submission needs attention" tone="danger">
+              {submitError}
+            </ExamNotice>
+          )}
+        </div>
+        <section className="exam-question-column" aria-labelledby="question-title">
+          <Card className="exam-question-card">
+            <div className="exam-question-meta">
+              <span>
+                QUESTION {questionIndex + 1} OF {attempt.questions.length}
+              </span>
+              <Badge tone="primary">{question.subject}</Badge>
+              <Badge tone="neutral">{question.difficulty}</Badge>
+            </div>
+            <h2 id="question-title" className="exam-question-prompt" tabIndex={-1} ref={heading}>
+              <FormattedText>{question.prompt}</FormattedText>
+            </h2>
+            <p className="exam-marking">
+              {number(question.marks)} marks ·{' '}
+              {Number(question.negative_marks)
+                ? `${number(question.negative_marks)} deducted for a wrong answer`
+                : 'No negative marking'}
+            </p>
+            <fieldset disabled={locked} className="exam-answer-fieldset">
+              <legend className="sr-only">
+                Choose one answer for question {questionIndex + 1}
+              </legend>
+              {question.options.map((option, position) => (
+                <RadioCard
+                  key={option.id}
+                  name={`question-${question.id}`}
+                  label={<FormattedText>{option.text}</FormattedText>}
+                  letter={String.fromCharCode(65 + position)}
+                  value={option.id}
+                  checked={question.selected_option_id === option.id}
+                  onChange={() => engine.edit(question.id, { selected_option_id: option.id })}
+                />
+              ))}
+            </fieldset>
+            <p className="exam-shortcut-hint">
+              Keyboard: 1–4 or A–D to choose an answer. Arrow keys move between options.
+            </p>
+            <div className="exam-question-tools">
+              <Button
+                variant={question.marked_for_review ? 'secondary' : 'ghost'}
+                disabled={locked}
+                aria-pressed={!!question.marked_for_review}
+                className={question.marked_for_review ? 'exam-marked' : ''}
+                onClick={() =>
+                  engine.edit(question.id, { marked_for_review: !question.marked_for_review })
+                }
+              >
+                <Flag size={17} />
+                {question.marked_for_review ? 'Marked for review' : 'Mark for review'}
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={locked || question.selected_option_id == null}
+                onClick={() => engine.edit(question.id, { selected_option_id: null })}
+              >
+                Clear answer
+              </Button>
+            </div>
+          </Card>
+          <div className="exam-question-pagination">
+            <Button
+              variant="secondary"
+              disabled={questionIndex === 0 || submitting}
+              onClick={() => move(questionIndex - 1)}
             >
+              <ChevronLeft size={18} />
               Previous
-            </button>
-            <button
-              className="btn btn-primary"
-              disabled={index === attempt.questions.length - 1}
-              onClick={() => move(index + 1)}
+            </Button>
+            <span>
+              {questionIndex + 1} of {attempt.questions.length}
+            </span>
+            <Button
+              disabled={questionIndex === attempt.questions.length - 1 || submitting}
+              onClick={() => move(questionIndex + 1)}
             >
-              Next question
-            </button>
+              Next
+              <ChevronRight size={18} />
+            </Button>
+          </div>
+          <div className="exam-mobile-activity">
+            <ActivityStatus integrity={integrity} active={active && !submitting && remaining > 0} />
           </div>
         </section>
-        <aside className="panel navigator">
-          <h2>Question navigator</h2>
-          <p className="muted text-sm mt-2">Select a number to jump to a question.</p>
-          <div className="question-grid" role="group" aria-label="Question navigator">
-            {attempt.questions.map((item, position) => (
-              <button
-                className={`question-number ${item.selected_option_id != null ? 'answered' : ''} ${item.marked_for_review ? 'review' : ''} ${index === position ? 'current' : ''}`}
-                key={item.id}
-                aria-label={`Question ${position + 1}${item.selected_option_id != null ? ', answered' : ', unanswered'}${item.marked_for_review ? ', marked for review' : ''}`}
-                aria-current={index === position ? 'step' : undefined}
-                onClick={() => move(position)}
+        {!collapsed && (
+          <aside className="exam-navigation-column">
+            <Card>
+              <div className="exam-nav-heading">
+                <span className="portal-eyebrow">YOUR EXAMINATION</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Hide navigator"
+                  onClick={() => setCollapsed(true)}
+                >
+                  <PanelRightClose size={18} />
+                </Button>
+              </div>
+              {navigateQuestions}
+              <div className="exam-nav-summary">
+                <span>{reviewed} marked for review</span>
+                <span>{attempt.questions.length - answered} unanswered</span>
+              </div>
+              <Button
+                className="exam-wide"
+                disabled={locked || !online}
+                loading={submitting}
+                onClick={() => setConfirm(true)}
               >
-                {position + 1}
-              </button>
-            ))}
-          </div>
-          <div className="legend">
-            <span>
-              <i className="answered" />
-              Answered
-            </span>
-            <span>
-              <i className="review" />
-              For review
-            </span>
-            <span>
-              <i />
-              Unanswered
-            </span>
-          </div>
-          <div className="divider" />
-          <p className="muted text-sm">
-            {reviewed} marked for review · {attempt.questions.length - answered} unanswered
-          </p>
-          <button
-            className="btn btn-primary w-full mt-5"
-            disabled={locked}
-            onClick={() => setConfirm(true)}
-          >
-            {state.submitting ? 'Submitting…' : 'Submit examination'}
-          </button>
-          <p className="hint mt-3">
-            Autosaves every 10 seconds. Keep one tab open for this attempt.
-          </p>
-        </aside>
+                Submit examination
+              </Button>
+              <p className="exam-sidebar-note">
+                Your selected answers on marked questions are included when you submit.
+              </p>
+            </Card>
+            <ActivityStatus integrity={integrity} active={active && !submitting && remaining > 0} />
+          </aside>
+        )}
       </div>
-      <IntegrityPanel
-        integrity={integrity}
-        active={active && !finalizing && !state.submitting && remaining > 0}
-      />
-      <Modal
+      <Drawer
+        open={navigatorOpen}
+        onOpenChange={setNavigatorOpen}
+        className="exam-dialog exam-navigator-drawer"
+        title="Your questions"
+        description="Jump to a question. Marked questions keep their selected answer."
+        onCloseAutoFocus={(event) => {
+          if (drawerSelected.current) {
+            event.preventDefault();
+            drawerSelected.current = false;
+            heading.current?.focus({ preventScroll: true });
+          }
+        }}
+      >
+        <QuestionNavigator
+          questions={attempt.questions}
+          currentIndex={questionIndex}
+          onSelect={(position) => move(position, true)}
+          disabled={submitting}
+        />
+        <div className="exam-nav-summary">
+          <span>{reviewed} marked for review</span>
+          <span>{attempt.questions.length - answered} unanswered</span>
+        </div>
+      </Drawer>
+      <Dialog
         open={confirm}
+        onOpenChange={(open) => {
+          if (!submitting) setConfirm(open);
+        }}
+        className="exam-dialog"
         title="Submit your examination?"
-        onClose={() => !state.submitting && setConfirm(false)}
+        description="You cannot change your answers after submission."
+        footer={
+          <>
+            <Button variant="secondary" disabled={submitting} onClick={() => setConfirm(false)}>
+              Keep reviewing
+            </Button>
+            <Button loading={submitting} onClick={() => submitExam().catch(() => {})}>
+              Save and submit
+            </Button>
+          </>
+        }
       >
-        <p>
-          You have answered {answered} of {attempt.questions.length} questions.{' '}
-          {reviewed > 0 && `${reviewed} are marked for review.`}{' '}
-          {attempt.questions.length - answered > 0 && 'Unanswered questions receive zero marks.'}
+        <SubmissionSummary
+          total={attempt.questions.length}
+          answered={answered}
+          reviewed={reviewed}
+          dirty={state.dirtyCount}
+        />
+        {submitError && (
+          <p className="ui-callout ui-tone-danger" role="alert">
+            {submitError}
+          </p>
+        )}
+      </Dialog>
+      <Dialog
+        open={!!warning && active && remaining > 0}
+        onOpenChange={(open) => {
+          if (!open) setWarning('');
+        }}
+        className="exam-dialog"
+        title="Keep your focus here."
+        description="This activity is recorded for instructor review; it does not automatically change your grade."
+        footer={<Button onClick={() => setWarning('')}>Continue examination</Button>}
+      >
+        <p className="exam-dialog-copy">{warning}</p>
+        <p className="exam-dialog-copy">
+          Recorded focus warnings: {integrity.loaded ? integrity.warningCount : 'syncing'}. Your
+          examination timer continues while this message is open.
         </p>
-        <p className="mt-3">
-          Your pending changes will be saved before submission. You cannot change your answers
-          afterwards.
-        </p>
-        <div className="modal-actions">
-          <button
-            className="btn btn-outline"
-            disabled={state.submitting}
-            onClick={() => setConfirm(false)}
-          >
-            Keep reviewing
-          </button>
-          <button
-            className="btn btn-primary"
-            disabled={state.submitting}
-            onClick={() => {
-              setConfirm(false);
-              submitExam().catch(() => {});
-            }}
-          >
-            Save and submit
-          </button>
-        </div>
-      </Modal>
-      <Modal
+      </Dialog>
+      <Dialog
         open={blocker.state === 'blocked'}
+        onOpenChange={(open) => {
+          if (!open && !leaving) blocker.reset?.();
+        }}
+        className="exam-dialog"
         title="Leave this examination?"
-        onClose={() => blocker.reset?.()}
+        description="Your timer will continue. Pending answers must save before you leave."
+        footer={
+          <>
+            <Button variant="secondary" disabled={leaving} onClick={() => blocker.reset()}>
+              Stay here
+            </Button>
+            <Button loading={leaving} disabled={submitting} onClick={leave}>
+              Save and leave
+            </Button>
+          </>
+        }
       >
-        <p>
-          Your timer will continue. We will save pending changes before leaving. You can resume this
-          attempt from your dashboard.
+        <p className="exam-dialog-copy">
+          You can resume the same attempt from your dashboard. Keep this tab open if a save cannot
+          be confirmed.
         </p>
-        <div className="modal-actions">
-          <button className="btn btn-outline" onClick={() => blocker.reset()}>
-            Stay here
-          </button>
-          <button
-            className="btn btn-primary"
-            disabled={state.saving || state.submitting}
-            onClick={leave}
-          >
-            Save and leave
-          </button>
-        </div>
-      </Modal>
-      <Modal
+        {leaveError && (
+          <p className="ui-callout ui-tone-danger" role="alert">
+            {leaveError}
+          </p>
+        )}
+      </Dialog>
+      <Dialog
         open={reloadConfirm}
-        title="Reload saved answers?"
-        onClose={() => setReloadConfirm(false)}
+        onOpenChange={setReloadConfirm}
+        className="exam-dialog"
+        title="Reload the server’s saved answers?"
+        description="This discards unsaved choices in this tab. Close any other tabs for this attempt first."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setReloadConfirm(false)}>
+              Keep local changes
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setReloadConfirm(false);
+                engine.reloadSaved();
+              }}
+            >
+              <RotateCcw size={16} />
+              Discard local changes and reload
+            </Button>
+          </>
+        }
       >
-        <p>
-          This discards unsaved choices in this tab and restores the server's saved version. Close
-          any other tabs for this attempt before continuing.
+        <p className="exam-dialog-copy">
+          Only the answers already received by the server will be restored. Your original deadline
+          stays in effect.
         </p>
-        <div className="modal-actions">
-          <button className="btn btn-outline" onClick={() => setReloadConfirm(false)}>
-            Cancel
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              setReloadConfirm(false);
-              engine.reloadSaved();
-            }}
-          >
-            Discard local changes and reload
-          </button>
-        </div>
-      </Modal>
+      </Dialog>
     </div>
   );
 }

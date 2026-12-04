@@ -1,16 +1,47 @@
+import { FileDropzone } from '../../components/shared/Patterns';
+import { Select } from '../../features/admin/ui';
+import { canonicalCsv, csvColumns, parseCsv, readFileText } from '../../features/admin/csv';
+import { AdminTable } from '../../features/admin/ui';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { client } from '../../api/client';
-import { Alert, Empty, Failure, Modal, PageTitle } from '../../components/UI';
+import { Alert, Empty, Failure, Modal, PageTitle } from '../../features/admin/ui';
 import { ExamPicker } from '../../components/admin/AdminUI';
 import { csvTemplate, downloadBlob } from '../../utils/admin';
 import { useToasts } from '../../store/toasts';
 
 export function AdminImport() {
-  const inputRef = useRef(null);
+  const fileRead = useRef(0);
+
   const [params] = useSearchParams();
   const [exam, setExam] = useState(params.get('exam_id') || '');
   const [file, setFile] = useState(null);
+  const [parsed, setParsed] = useState(null);
+  const [mapping, setMapping] = useState({});
+  const [imported, setImported] = useState(null);
+  async function chooseFile(value) {
+    const version = ++fileRead.current;
+    setFile(value);
+    setParsed(null);
+    resetPreview();
+    setImported(null);
+    if (!value) return;
+    try {
+      const data = parseCsv(await readFileText(value));
+      if (version !== fileRead.current) return;
+      setParsed(data);
+      setMapping(
+        Object.fromEntries(
+          csvColumns.map((column) => [
+            column,
+            data.headers.indexOf(column) >= 0 ? String(data.headers.indexOf(column)) : '',
+          ]),
+        ),
+      );
+    } catch (error) {
+      if (version === fileRead.current) setError(error);
+    }
+  }
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -31,8 +62,11 @@ export function AdminImport() {
     const data = new FormData();
     data.append('exam_id', exam);
     data.append('mode', mode);
-    data.append('file', file);
     try {
+      data.append(
+        'file',
+        new File([canonicalCsv(parsed, mapping)], file.name, { type: 'text/csv;charset=utf-8' }),
+      );
       const response = await client.post('/admin/questions/import-csv', data, {
         headers: { 'Content-Type': undefined },
         timeout: 30000,
@@ -41,7 +75,8 @@ export function AdminImport() {
       else {
         setPreview(null);
         setFile(null);
-        if (inputRef.current) inputRef.current.value = '';
+        setParsed(null);
+        setImported(response.data.data.imported);
         useToasts.getState().add(`${response.data.data.imported} questions imported.`);
         setUncertain(false);
       }
@@ -67,6 +102,12 @@ export function AdminImport() {
       <PageTitle eyebrow="BULK AUTHORING" title="Import questions from CSV">
         Preview validates the complete file. Questions are imported only after confirmation.
       </PageTitle>
+      {imported !== null && (
+        <Alert tone="success">
+          {imported} questions imported.{' '}
+          <Link to={`/admin/questions?exam_id=${exam}`}>Review the question bank</Link>.
+        </Alert>
+      )}
       <section className="panel">
         <div className="section-title">
           <h2>Choose a file</h2>
@@ -92,30 +133,43 @@ export function AdminImport() {
               resetPreview();
             }}
           />
-          <div className="field">
-            <label htmlFor="csv-upload">CSV file</label>
-            <input
-              id="csv-upload"
-              ref={inputRef}
-              type="file"
-              accept=".csv,text/csv"
-              disabled={busy}
-              onChange={(event) => {
-                setFile(event.target.files?.[0] || null);
-                resetPreview();
-              }}
-            />
-            <p className="hint">
-              UTF-8, maximum 2 MB / 500 questions. Exact template column order is required. Blank
-              marks use exam defaults.
-            </p>
-          </div>
+          <FileDropzone label="CSV file" file={file} disabled={busy} onFileChange={chooseFile} />
         </div>
         <p className="muted text-sm mb-5">
           Columns: subject, difficulty, question, option_a, option_b, option_c, option_d,
           correct_option, explanation, marks, negative_marks. Use A–D for the correct option and
           quote cells containing commas or line breaks.
         </p>
+        {parsed && (
+          <section className="admin-csv-mapping">
+            <h2>Map your columns</h2>
+            <p className="ui-description">
+              {parsed.rows.length} rows detected. Required fields must each use a different source
+              column.
+            </p>
+            <div className="form-grid">
+              {csvColumns.map((column, index) => (
+                <Select
+                  key={column}
+                  label={`${column}${index < 8 ? ' (required)' : ''}`}
+                  disabled={busy}
+                  value={mapping[column] || ''}
+                  onChange={(event) => {
+                    setMapping({ ...mapping, [column]: event.target.value });
+                    resetPreview();
+                  }}
+                >
+                  <option value="">{index < 8 ? 'Choose source column' : 'Leave blank'}</option>
+                  {parsed.headers.map((header, position) => (
+                    <option key={position} value={String(position)}>
+                      {header || 'Unnamed column'} · {position + 1}
+                    </option>
+                  ))}
+                </Select>
+              ))}
+            </div>
+          </section>
+        )}
         {error && <Failure error={error} />}
         {uncertain && (
           <Alert tone="warning">
@@ -129,7 +183,7 @@ export function AdminImport() {
         )}
         <button
           className="btn btn-primary"
-          disabled={busy || !file || !exam || uncertain}
+          disabled={busy || !file || !parsed || !exam || uncertain}
           onClick={() => upload('preview')}
         >
           {busy ? 'Processing…' : 'Validate and preview'}
@@ -167,7 +221,7 @@ export function AdminImport() {
           )}
           {preview.rows?.length ? (
             <div className="table-wrap">
-              <table className="data-table">
+              <AdminTable>
                 <thead>
                   <tr>
                     <th>CSV row</th>
@@ -189,7 +243,7 @@ export function AdminImport() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </AdminTable>
             </div>
           ) : (
             <Empty title="No valid rows">Correct the file and preview it again.</Empty>

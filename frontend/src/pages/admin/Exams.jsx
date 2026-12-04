@@ -1,3 +1,6 @@
+import { ExamQuickActions } from '../../features/admin/actions';
+import { Stepper } from '../../components/ui/index.js';
+import { AdminTable } from '../../features/admin/ui';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -15,7 +18,7 @@ import {
   PageTitle,
   Pagination,
   Select,
-} from '../../components/UI';
+} from '../../features/admin/ui';
 import { Check, ResourceState, TextArea, useAdminList } from '../../components/admin/AdminUI';
 import { date, formError, number } from '../../utils/format';
 import { examBody, examSchema, toLocalInput } from '../../utils/admin';
@@ -96,7 +99,7 @@ export function AdminExams() {
           <>
             {data.items.length ? (
               <div className="panel table-wrap">
-                <table className="data-table">
+                <AdminTable>
                   <thead>
                     <tr>
                       <th>Examination</th>
@@ -133,6 +136,7 @@ export function AdminExams() {
                         </td>
                         <td>
                           <div className="table-actions">
+                            <ExamQuickActions exam={exam} onSaved={list.reload} />
                             <Link className="text-link" to={`/admin/exams/${exam.id}/edit`}>
                               Edit
                             </Link>
@@ -153,7 +157,7 @@ export function AdminExams() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             ) : (
               <Empty title="No examinations found">
@@ -195,6 +199,7 @@ export function AdminExamEditor() {
   return <ExamForm key={id || 'new'} exam={resource.data.exam} />;
 }
 function ExamForm({ exam }) {
+  const [step, setStep] = useState(0);
   const navigate = useNavigate();
   const [pending, setPending] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -221,12 +226,23 @@ function ExamForm({ exam }) {
   const {
     register,
     handleSubmit,
+    trigger,
     setError,
     setValue,
     watch,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(examSchema), defaultValues: defaults });
   const status = watch('status');
+  const values = watch();
+  const stepFields = [
+    ['title', 'description', 'instructions'],
+    ['starts_at', 'ends_at', 'duration_minutes', 'attempt_limit'],
+    ['pass_percentage', 'marks_per_question', 'negative_marks'],
+  ];
+  async function nextStep() {
+    if (await trigger(stepFields[step], { shouldFocus: true }))
+      setStep((value) => Math.min(3, value + 1));
+  }
   useEffect(() => {
     if (status === 'archived') setValue('is_active', false, { shouldDirty: true });
   }, [status, setValue]);
@@ -247,6 +263,10 @@ function ExamForm({ exam }) {
       navigate(exam ? '/admin/exams' : `/admin/exams/${saved.id}/edit`, { replace: true });
     } catch (error) {
       formError(error, setError);
+      const invalidStep = stepFields.findIndex((fields) =>
+        fields.some((field) => error.fields?.[field]),
+      );
+      if (invalidStep >= 0) setStep(invalidStep);
       if (!exam && (!error.response || error.status >= 500)) setUncertain(true);
     } finally {
       setBusy(false);
@@ -262,15 +282,35 @@ function ExamForm({ exam }) {
         eyebrow={exam ? `EXAMINATION #${exam.id}` : 'NEW EXAMINATION'}
         title={exam ? 'Edit examination' : 'Create examination'}
       >
-        Schedules use your browser timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone});
-        they are sent to the API as UTC.
+        Schedules use your browser timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).
       </PageTitle>
+      <Stepper
+        steps={['Basics', 'Schedule', 'Rules', 'Review']}
+        current={step}
+        onStepChange={setStep}
+      />
       <form
-        className="admin-form"
+        className="admin-form admin-wizard"
         noValidate
-        onSubmit={handleSubmit((values) =>
-          values.status === 'published' && values.is_active ? setPending(values) : save(values),
-        )}
+        onSubmit={(event) => {
+          if (step < 3) {
+            event.preventDefault();
+            nextStep();
+          } else
+            handleSubmit(
+              (values) =>
+                values.status === 'published' && values.is_active
+                  ? setPending(values)
+                  : save(values),
+              (invalid) =>
+                setStep(
+                  Math.max(
+                    0,
+                    stepFields.findIndex((fields) => fields.some((field) => invalid[field])),
+                  ),
+                ),
+            )(event);
+        }}
       >
         {errors.root && <Alert>{errors.root.message}</Alert>}
         {uncertain && (
@@ -284,7 +324,7 @@ function ExamForm({ exam }) {
         )}
         <fieldset disabled={busy || isSubmitting}>
           <div className="admin-editor-grid">
-            <section className="panel">
+            <section className="panel" hidden={step !== 0}>
               <h2>Examination details</h2>
               <Field
                 label="Title"
@@ -306,6 +346,12 @@ function ExamForm({ exam }) {
                 rows={6}
                 maxLength={8000}
               />
+            </section>
+            <section className="panel" hidden={step !== 1}>
+              <h2>Schedule</h2>
+              <p className="ui-description">
+                Times use your local timezone. Closing time may shorten the examination duration.
+              </p>
               <div className="form-grid">
                 <Field
                   label="Opens at"
@@ -339,8 +385,8 @@ function ExamForm({ exam }) {
                 />
               </div>
             </section>
-            <section className="panel">
-              <h2>Marking and publication</h2>
+            <section className="panel" hidden={step !== 2}>
+              <h2>Marking and rules</h2>
               <div className="form-grid">
                 <Field
                   label="Pass percentage"
@@ -368,6 +414,25 @@ function ExamForm({ exam }) {
               />
               <Check label="Shuffle question order" registration={register('shuffle_questions')} />
               <Check label="Shuffle options" registration={register('shuffle_options')} />
+            </section>
+            <section className="panel" hidden={step !== 3}>
+              <h2>Review and publish</h2>
+              <dl className="admin-review-facts">
+                {[
+                  ['Title', values.title],
+                  ['Opens', values.starts_at],
+                  ['Closes', values.ends_at],
+                  ['Duration', `${values.duration_minutes} minutes`],
+                  ['Pass mark', `${values.pass_percentage}%`],
+                  ['Attempts', values.attempt_limit],
+                  ['Default marks', values.marks_per_question],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
               <Select
                 label="Publication status"
                 registration={register('status')}
@@ -394,10 +459,28 @@ function ExamForm({ exam }) {
             </section>
           </div>
           <div className="form-actions">
+            {step > 0 && (
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setStep((value) => value - 1)}
+              >
+                Previous step
+              </button>
+            )}
+            {step < 3 && (
+              <button type="button" className="btn btn-primary" onClick={nextStep}>
+                Continue
+              </button>
+            )}
             <Link className="btn btn-outline" to="/admin/exams">
               Cancel
             </Link>
-            <button className="btn btn-primary" disabled={busy || isSubmitting || uncertain}>
+            <button
+              hidden={step !== 3}
+              className="btn btn-primary"
+              disabled={busy || isSubmitting || uncertain}
+            >
               {busy ? 'Saving…' : 'Save examination'}
             </button>
           </div>

@@ -1,0 +1,110 @@
+:root,
+[data-theme='light'] {
+  --background: 220 33% 98%;
+  --foreground: 224 38% 17%;
+  --card: 0 0% 100%;
+  --muted: 220 25% 95%;
+  --muted-foreground: 220 17% 40%;
+  --border: 220 22% 87%;
+  --input-border: 220 15% 54%;
+  --primary: 239 67% 48%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 174 73% 27%;
+  --accent-foreground: 0 0% 100%;
+  --success: 149 58% 94%;
+  --success-foreground: 153 75% 23%;
+  --danger: 0 80% 97%;
+  --danger-foreground: 0 70% 36%;
+  --warning: 43 100% 94%;
+  --warning-foreground: 30 89% 27%;
+  --ring: 239 67% 48%;
+  --shadow: 224 38% 17%;
+  --chart-1: 239 67% 48%;
+  --chart-2: 174 73% 27%;
+  --chart-3: 32 88% 43%;
+  --chart-4: 268 60% 54%;
+  --radius: 1rem;
+  --motion-duration: 200ms;
+}
+[data-theme='dark'] {
+  --background: 224 35% 9%;
+  --foreground: 220 30% 95%;
+  --card: 224 30% 13%;
+  --muted: 224 25% 18%;
+  --muted-foreground: 220 18% 72%;
+  --border: 224 19% 29%;
+  --input-border: 224 15% 48%;
+  --primary: 237 95% 78%;
+  --primary-foreground: 239 55% 16%;
+  --accent: 171 63% 63%;
+  --accent-foreground: 174 75% 12%;
+  --success: 151 40% 17%;
+  --success-foreground: 149 66% 74%;
+  --danger: 0 40% 18%;
+  --danger-foreground: 0 95% 82%;
+  --warning: 35 45% 16%;
+  --warning-foreground: 43 95% 75%;
+  --ring: 237 95% 78%;
+  --shadow: 225 50% 2%;
+  --chart-1: 237 95% 78%;
+  --chart-2: 171 63% 63%;
+  --chart-3: 43 95% 68%;
+  --chart-4: 277 85% 80%;
+}
+.cep {
+  color: hsl(var(--foreground));
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+.cep *,
+.cep *::before,
+.cep *::after {
+  box-sizing: border-box;
+}
+.cep :is(button, input, select, textarea) {
+  font: inherit;
+}
+.cep :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+.cep :is(h1, h2, h3, h4, p) {
+  margin: 0;
+}
+.cep h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  font-weight: 700;
+}
+.cep h2 {
+  font-size: 1.5rem;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+  font-weight: 650;
+}
+.cep h3 {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.cep small {
+  font-size: 0.875rem;
+}
+.cep ::selection {
+  background: hsl(var(--primary) / 0.18);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cep *,
+  .cep *::before,
+  .cep *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

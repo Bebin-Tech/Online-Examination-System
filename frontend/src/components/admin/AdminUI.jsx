@@ -1,38 +1,11 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { get } from '../../api/client';
 import { useResource } from '../../hooks/useResource';
-import { Alert, Loading, Failure, Select } from '../UI';
+import { Alert, Loading, Failure, Select } from '../../features/admin/ui';
 import { nonempty } from '../../utils/admin';
 
-export function TextArea({ label, registration, error, hint, ...props }) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <textarea
-        id={id}
-        {...registration}
-        {...props}
-        aria-invalid={!!error}
-        aria-describedby={error || hint ? `${id}-help` : undefined}
-      />
-      {(error || hint) && (
-        <p id={`${id}-help`} className={error ? 'field-error' : 'hint'}>
-          {error?.message || hint}
-        </p>
-      )}
-    </div>
-  );
-}
-export function Check({ label, registration, ...props }) {
-  return (
-    <label className="check-field">
-      <input type="checkbox" {...registration} {...props} />
-      <span>{label}</span>
-    </label>
-  );
-}
+export { TextArea, Check } from '../../features/admin/ui';
 export function useAdminList(endpoint, initial = {}, perPage = 10) {
   const [params, setParams] = useSearchParams();
   const values = Object.fromEntries(
@@ -81,7 +54,7 @@ export function ExamPicker({
     />
   );
 }
-import { Field, Pagination } from '../UI';
+import { Field, Pagination } from '../../features/admin/ui';
 function ExamPickerInner({ value, onChange, label, all, error, disabled }) {
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState('');

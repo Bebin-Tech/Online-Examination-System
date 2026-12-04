@@ -1,3 +1,5 @@
+import { StudentDetailDrawer } from './Insights';
+import { AdminTable } from '../../features/admin/ui';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
@@ -11,7 +13,7 @@ import {
   PageTitle,
   Pagination,
   Select,
-} from '../../components/UI';
+} from '../../features/admin/ui';
 import { ResourceState, TextArea, useAdminList } from '../../components/admin/AdminUI';
 import { date } from '../../utils/format';
 import { useToasts } from '../../store/toasts';
@@ -19,6 +21,7 @@ import { useToasts } from '../../store/toasts';
 export function AdminStudents() {
   const list = useAdminList('/admin/students', { search: '', is_active: '' });
   const [search, setSearch] = useState(list.values.search);
+  const [detail, setDetail] = useState(null);
   const [target, setTarget] = useState(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,7 +80,7 @@ export function AdminStudents() {
           <>
             {data.items.length ? (
               <div className="panel table-wrap">
-                <table className="data-table">
+                <AdminTable caption="Student directory">
                   <thead>
                     <tr>
                       <th>Student</th>
@@ -88,7 +91,7 @@ export function AdminStudents() {
                   </thead>
                   <tbody>
                     {data.items.map((student) => (
-                      <tr key={student.id}>
+                      <tr key={student.id} onClick={() => setDetail(student)}>
                         <td>
                           <strong>{student.name}</strong>
                           <span className="block muted text-sm">
@@ -124,7 +127,7 @@ export function AdminStudents() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
             ) : (
               <Empty title="No matching Students">
@@ -135,6 +138,7 @@ export function AdminStudents() {
           </>
         )}
       </ResourceState>
+      <StudentDetailDrawer student={detail} onClose={() => setDetail(null)} />
       <Modal
         open={!!target}
         title={target?.is_active ? 'Deactivate Student?' : 'Activate Student?'}
