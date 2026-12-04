@@ -21,7 +21,7 @@ The public document root contains only the API bridge. PHP source, dependencies,
 - Frontend: https://online-examination-system-black-gamma.vercel.app
 - API: https://commerce-exam-api-production.up.railway.app/api/v1
 - Railway service: commerce-exam-api in the approved Electricity Usage Analyzer project.
-- Schema initialization completed; first Admin creation and authenticated acceptance remain pending. Registration is disabled. Production is unseeded; sample exams remain in the local database seed.
+- Schema initialization and first Admin creation completed. Live Admin login, role identity, statistics, exams, students and results reads passed. Student registration is enabled. Temporary bootstrap email/password variables were removed after verification; the Admin account remains in the database. Production is unseeded; sample exams remain in the local database seed. A real scheduled examination and backup/restore acceptance remain operator checks before institutional use.
 - No additional subscription was purchased. Continued availability depends on the existing plan's remaining credits, time and resource limits.
 
 ## Variables and secrets
