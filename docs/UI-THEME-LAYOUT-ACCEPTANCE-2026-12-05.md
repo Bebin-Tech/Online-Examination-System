@@ -62,3 +62,10 @@ review. Existing hosting plans are retained.
 - Production UI checks: 47 JavaScript assets, largest 445.09 kB; no preview
   fixtures or source maps shipped.
 - `git diff --check` passed.
+
+The fix was pushed in commit `4059334`. The public Vercel site returned HTTP
+200 and served `/assets/index-Df1L82H2.css` containing the corrected grid rule.
+Fresh browser reload confirmed that asset. All five Student main routes were
+then checked again in both themes at desktop and mobile (20 combinations),
+with no document overflow, page alerts or console errors. The deployed mobile
+My results page measured 305px for both client and scroll width in both themes.
