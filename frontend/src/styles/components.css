@@ -1293,7 +1293,6 @@
   border-radius: 4px;
 }
 .ui-sidebar-footer {
-  white-space: nowrap;
   display: grid;
   gap: 16px;
   margin-top: auto;

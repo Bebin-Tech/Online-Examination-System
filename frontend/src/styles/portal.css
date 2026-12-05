@@ -857,7 +857,8 @@
 }
 /* Reserve the expanded panel's full width so headings and table columns stay visible. */
 @media (hover: hover) and (pointer: fine) {
-  .portal-workspace-rail:has(.ui-sidebar:is(:hover, :has(:focus-visible))) {
+  .portal-workspace-rail:has(.ui-sidebar:hover),
+  .portal-workspace-rail:has(.ui-sidebar :focus-visible) {
     width: 240px;
   }
 }
