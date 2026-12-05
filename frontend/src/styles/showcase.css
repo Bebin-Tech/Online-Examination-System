@@ -450,12 +450,6 @@
     flex-direction: column;
     gap: 8px;
   }
-  .ds-navigation-demo .ui-sidebar {
-    width: 210px;
-  }
-  .ds-navigation-demo .ui-sidebar-collapsed {
-    width: 80px;
-  }
 }
 @media (max-width: 767px) {
   .ds-header-inner {

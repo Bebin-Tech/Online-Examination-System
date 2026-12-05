@@ -1243,11 +1243,16 @@
   padding: 24px 16px;
   background: hsl(var(--card));
   border-right: 1px solid hsl(var(--border));
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition: width 180ms ease;
 }
 .ui-sidebar .ui-brand {
-  margin: 0 8px 40px;
+  margin: 0 4px 40px;
+  white-space: nowrap;
 }
 .ui-sidebar-label {
+  white-space: nowrap;
   padding: 0 14px;
   margin-bottom: 12px;
   font-size: 0.75rem;
@@ -1260,6 +1265,7 @@
 }
 .ui-nav-link {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 12px;
   min-height: 44px;
@@ -1268,6 +1274,10 @@
   border-radius: 10px;
   font-size: 0.875rem;
   font-weight: 500;
+  white-space: nowrap;
+}
+.ui-nav-link > svg {
+  flex-shrink: 0;
 }
 .ui-nav-link:hover {
   background: hsl(var(--muted));
@@ -1283,23 +1293,31 @@
   border-radius: 4px;
 }
 .ui-sidebar-footer {
+  white-space: nowrap;
   display: grid;
   gap: 16px;
   margin-top: auto;
   padding-top: 32px;
 }
-.ui-sidebar-collapsed {
-  width: 80px;
-}
-.ui-sidebar-collapsed .ui-brand {
-  margin-inline: 3px;
-}
-.ui-sidebar-collapsed .ui-nav-link {
-  justify-content: center;
-  padding-inline: 8px;
-}
-.ui-sidebar-collapsed .ui-sidebar-footer {
-  justify-items: center;
+/* Pointer exit closes even after a mouse click; keyboard focus still reveals labels.
+   Touch-only desktop devices keep a full navigation panel instead of requiring hover. */
+@media (hover: hover) and (pointer: fine) {
+  .ui-sidebar {
+    width: 80px;
+  }
+  .ui-sidebar :is(.ui-nav-text, .ui-nav-link small, .ui-sidebar-label, .ui-sidebar-footer),
+  .ui-sidebar .ui-brand > span:last-child:not(:first-child) {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  .ui-sidebar:is(:hover, :has(:focus-visible)) {
+    width: 240px;
+  }
+  .ui-sidebar:is(:hover, :has(:focus-visible))
+    :is(.ui-nav-text, .ui-nav-link small, .ui-sidebar-label, .ui-sidebar-footer),
+  .ui-sidebar:is(:hover, :has(:focus-visible)) .ui-brand > span:last-child:not(:first-child) {
+    opacity: 1;
+  }
 }
 .ui-topbar {
   display: flex;

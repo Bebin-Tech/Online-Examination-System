@@ -20,10 +20,10 @@ import { displayName } from '../utils/presentation';
 import { ExamNotifications, useExamNotifications } from '../features/student/ExamNotifications';
 
 const studentItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Dashboard', mobileLabel: 'Home', icon: LayoutDashboard },
   { to: '/exams', label: 'Exams', icon: BookOpen },
-  { to: '/results', label: 'My results', icon: BarChart3 },
-  { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
+  { to: '/results', label: 'My results', mobileLabel: 'Results', icon: BarChart3 },
+  { to: '/leaderboard', label: 'Leaderboard', mobileLabel: 'Leaders', icon: Trophy },
   { to: '/profile', label: 'Profile', icon: UserRound },
 ];
 const adminItems = [
@@ -65,24 +65,21 @@ export function StudentLayout() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Topbar
-        showBrand
-        user={user}
-        onSignOut={signOut}
-        onNotifications={() => setNotifications(true)}
-        notificationCount={notices.unread}
-      />
-      <nav className="portal-student-nav portal-container" aria-label="Student navigation">
-        {studentItems.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to}>
-            <Icon size={18} />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
-      <main id="main" tabIndex={-1} className="portal-container portal-workspace-main">
-        <Outlet />
-      </main>
+      <div className="portal-workspace-rail">
+        <Sidebar items={studentItems} label="Student navigation" />
+      </div>
+      <div className="portal-student-body">
+        <Topbar
+          showBrand
+          user={user}
+          onSignOut={signOut}
+          onNotifications={() => setNotifications(true)}
+          notificationCount={notices.unread}
+        />
+        <main id="main" tabIndex={-1} className="portal-container portal-workspace-main">
+          <Outlet />
+        </main>
+      </div>
       <MobileBottomNav items={studentItems} />
       <Drawer
         open={notifications}
@@ -113,7 +110,7 @@ export function AdminLayout() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <div className="portal-admin-rail">
+      <div className="portal-workspace-rail">
         <Sidebar
           items={adminItems}
           activePath={active?.to}

@@ -583,9 +583,7 @@ function DataAndPatterns() {
             action={
               <Button
                 variant="secondary"
-                onClick={() =>
-                  notify('Exam discovery is introduced in the Student phase.', 'info')
-                }
+                onClick={() => notify('Exam discovery is introduced in the Student phase.', 'info')}
               >
                 Explore exams
               </Button>
@@ -671,8 +669,8 @@ function NavigationPatterns() {
             <Badge tone="primary">Navigation preview</Badge>
             <h3>Your workspace, in focus.</h3>
             <p>
-              The sidebar can collapse. Active destinations stay clear. Mobile navigation keeps the
-              most frequent actions close.
+              Move the pointer over the sidebar to expand it, or focus a link with the keyboard. It
+              closes when the pointer leaves. Mobile navigation keeps frequent actions close.
             </p>
             <div className="ds-inline-avatars">
               <Avatar name="Maya Raman" />

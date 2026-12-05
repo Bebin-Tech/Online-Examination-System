@@ -43,3 +43,11 @@ npm run test:ui-build
 ```
 
 The sample mode is development-only. Normal production uses the existing HTTPS API. The audited release build uses `npm run build:vercel` with the existing public API environment setting; no new secret or plan change is needed.
+
+## Automatic sidebar navigation — 5 December 2026
+
+Admin and Student desktop workspaces now share an automatic sidebar. The manual collapse/expand buttons and persisted collapse state are removed. On a fine-pointer device, the 80px icon rail expands to 240px when the pointer enters and closes when it leaves, including after clicking a navigation link. Keyboard-visible focus expands the same panel; accessible link names remain available while labels are hidden. Touch-only desktop devices show the full panel. Existing reduced-motion rules suppress transitions.
+
+The expanded panel overlays the page from a fixed-width rail, avoiding content or chart reflow. Student desktop navigation moved from the top row into this sidebar. At 900px and below, Student retains a bottom bar and Admin retains its menu drawer. Short mobile labels keep all five Student destinations visible, with full accessible names. The active exam layout continues to omit application navigation.
+
+Browser checks used development-only Student and Admin fixtures: 1280px pointer entry/exit, closure after mouse click, keyboard expansion, stable main-content position, Admin mobile drawer, Student mobile bottom bar and a 320px phone viewport with equal client/scroll widths. Temporary viewport overrides were restored. Validation passed: 203 React tests across 23 files, ESLint, seven deployment checks, audited Vercel build and production UI artifact checks. No API, credential or database change is required.

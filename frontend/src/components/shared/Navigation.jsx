@@ -1,23 +1,10 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import {
-  Bell,
-  BookOpen,
-  LogOut,
-  Menu,
-  Monitor,
-  Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings,
-  Sun,
-  User,
-} from 'lucide-react';
+import { Bell, BookOpen, LogOut, Menu, Monitor, Moon, Settings, Sun, User } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Avatar, Button, Tooltip } from '../ui/Primitives';
 import { Breadcrumbs, SearchBar } from './Patterns';
 import { useTheme } from '../../store/theme';
-import { usePreference } from '../../hooks/usePreference';
 import { cn } from '../../lib/utils';
 
 export function Brand({ compact = false }) {
@@ -76,37 +63,18 @@ export function ThemePreference() {
     </fieldset>
   );
 }
-export function Sidebar({
-  items,
-  footer,
-  collapsed: controlledCollapsed,
-  onCollapsedChange,
-  activePath,
-  onNavigate,
-  label = 'Administration',
-}) {
-  const [savedCollapsed, setSavedCollapsed] = usePreference(
-    'sidebar.collapsed',
-    false,
-    (value) => typeof value === 'boolean',
-  );
-  const collapsed = controlledCollapsed ?? savedCollapsed;
-  function toggle() {
-    setSavedCollapsed(!collapsed);
-    onCollapsedChange?.(!collapsed);
-  }
+export function Sidebar({ items, footer, activePath, onNavigate, label = 'Administration' }) {
   return (
-    <aside className={cn('ui-sidebar', collapsed && 'ui-sidebar-collapsed')} aria-label={label}>
-      <Brand compact={collapsed} />
-      <div className="ui-sidebar-label">{collapsed ? '···' : label}</div>
+    <aside className="ui-sidebar" aria-label={label}>
+      <Brand />
+      <div className="ui-sidebar-label">{label}</div>
       <nav aria-label={label}>
         {items.map(({ to, label: itemLabel, icon: Icon, count }) => (
           <NavLink
             key={to}
             to={to}
             end
-            title={collapsed ? itemLabel : undefined}
-            aria-label={collapsed ? itemLabel : undefined}
+            aria-label={itemLabel}
             onClick={(event) => {
               if (onNavigate) {
                 event.preventDefault();
@@ -118,34 +86,12 @@ export function Sidebar({
             }
           >
             {Icon && <Icon size={19} aria-hidden="true" />}
-            {!collapsed && (
-              <>
-                <span>{itemLabel}</span>
-                {count !== undefined && <small>{count}</small>}
-              </>
-            )}
+            <span className="ui-nav-text">{itemLabel}</span>
+            {count !== undefined && <small>{count}</small>}
           </NavLink>
         ))}
       </nav>
-      <div className="ui-sidebar-footer">
-        {!collapsed && footer}
-        <Button
-          variant="ghost"
-          size={collapsed ? 'icon' : 'md'}
-          onClick={toggle}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-expanded={!collapsed}
-        >
-          {collapsed ? (
-            <PanelLeftOpen size={19} />
-          ) : (
-            <>
-              <PanelLeftClose size={19} />
-              <span>Collapse sidebar</span>
-            </>
-          )}
-        </Button>
-      </div>
+      {footer && <div className="ui-sidebar-footer">{footer}</div>}
     </aside>
   );
 }
@@ -242,11 +188,12 @@ export function Topbar({
 export function MobileBottomNav({ items, activePath, onNavigate }) {
   return (
     <nav className="ui-mobile-nav" aria-label="Mobile navigation">
-      {items.map(({ to, label, icon: Icon }) => (
+      {items.map(({ to, label, mobileLabel, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
           end
+          aria-label={label}
           onClick={(event) => {
             if (onNavigate) {
               event.preventDefault();
@@ -258,7 +205,7 @@ export function MobileBottomNav({ items, activePath, onNavigate }) {
           }
         >
           {Icon && <Icon size={21} aria-hidden="true" />}
-          <span>{label}</span>
+          <span>{mobileLabel || label}</span>
         </NavLink>
       ))}
     </nav>

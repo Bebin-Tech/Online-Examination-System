@@ -900,7 +900,7 @@
 }
 @media print {
   .student-no-print,
-  .portal-student > .ui-topbar,
+  .portal-student-body > .ui-topbar,
   .portal-student > .ui-mobile-nav,
   .student-preview-banner {
     display: none !important;
