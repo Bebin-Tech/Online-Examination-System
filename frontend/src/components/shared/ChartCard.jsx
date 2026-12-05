@@ -5,6 +5,7 @@ import {
   Cell,
   Line,
   LineChart,
+  LabelList,
   Pie,
   PieChart,
   PolarAngleAxis,
@@ -35,6 +36,7 @@ export function ChartCard({
   unit = '',
   action,
   height = 240,
+  showValues = false,
 }) {
   const axes = [
     <CartesianGrid key="grid" vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 4" />,
@@ -51,7 +53,7 @@ export function ChartCard({
       tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
       tickLine={false}
       axisLine={false}
-      width={36}
+      width={56}
       unit={unit}
       domain={unit === '%' ? [0, 100] : undefined}
       allowDecimals={unit === '%'}
@@ -70,7 +72,7 @@ export function ChartCard({
   let chart;
   if (kind === 'line')
     chart = (
-      <LineChart data={data} margin={{ top: 12, right: 20, left: 0, bottom: 8 }}>
+      <LineChart data={data} margin={{ top: showValues ? 28 : 16, right: 28, left: 8, bottom: 8 }}>
         {axes}
         {tooltip}
         {series.map((item, index) => (
@@ -81,10 +83,22 @@ export function ChartCard({
             name={item.name}
             stroke={color(index)}
             strokeWidth={2.5}
-            dot={{ r: 3, strokeWidth: 2 }}
+            strokeDasharray={item.dashed ? '6 4' : undefined}
+            dot={item.dashed ? false : { r: 4, strokeWidth: 2 }}
             activeDot={{ r: 5 }}
             isAnimationActive={false}
-          />
+          >
+            {showValues && data.length <= 3 && !item.dashed && (
+              <LabelList
+                dataKey={item.key}
+                position="top"
+                offset={10}
+                formatter={(value) => `${value}${unit}`}
+                fill="hsl(var(--foreground))"
+                fontSize={12}
+              />
+            )}
+          </Line>
         ))}
       </LineChart>
     );
@@ -133,7 +147,7 @@ export function ChartCard({
     );
   else
     chart = (
-      <BarChart data={data} margin={{ top: 12, right: 20, left: 0, bottom: 8 }}>
+      <BarChart data={data} margin={{ top: 16, right: 28, left: 8, bottom: 8 }}>
         {axes}
         {tooltip}
         {series.map((item, index) => (
@@ -223,7 +237,7 @@ export function ChartCard({
       ) : (
         <EmptyState
           title="Your progress starts here"
-          description="Complete an examination to see your performance over time."
+          description="Complete an exam to see your performance over time."
         />
       )}
     </Card>

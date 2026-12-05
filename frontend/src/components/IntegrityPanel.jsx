@@ -2,10 +2,10 @@ import { Alert } from './UI';
 
 export function IntegrityPanel({ integrity, active }) {
   return (
-    <section className="integrity-panel" aria-label="Examination activity">
+    <section className="integrity-panel" aria-label="Exam activity">
       <div className="flex flex-wrap gap-3 justify-between items-center">
         <div>
-          <h2>Examination activity</h2>
+          <h2>Exam activity</h2>
           <p className="text-sm muted">
             Recorded focus warnings:{' '}
             <strong>{integrity.loaded ? integrity.warningCount : 'Loading…'}</strong> · Pending

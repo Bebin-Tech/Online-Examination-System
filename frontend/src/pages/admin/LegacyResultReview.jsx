@@ -19,13 +19,13 @@ export function LegacyResultDetails({ admin = false, attemptId }) {
   if (resource.error)
     return (
       <>
-        <PageTitle title="Examination result" />
+        <PageTitle title="Exam result" />
         {resource.error.status === 409 ? (
           <Alert tone="info">
             This attempt has not been submitted.{' '}
             {!admin && (
               <Link className="text-link" to={`/attempts/${id}`}>
-                Resume your examination
+                Resume your exam
               </Link>
             )}
           </Alert>
@@ -47,8 +47,8 @@ export function LegacyResultDetails({ admin = false, attemptId }) {
         </Alert>
       )}
       {admin && (
-        <section className="panel mb-6" aria-label="Recorded examination activity">
-          <h2>Recorded examination activity</h2>
+        <section className="panel mb-6" aria-label="Recorded exam activity">
+          <h2>Recorded exam activity</h2>
           <ol className="admin-timeline" aria-label="Attempt timeline">
             {[
               ['Started', result.started_at],

@@ -53,7 +53,7 @@ export function ExamQuickActions({ exam, onSaved }) {
         const first = await get('/admin/questions', { exam_id: exam.id, per_page: 100 });
         if (first.pagination.total > 100)
           throw new Error(
-            'This examination has more than 100 questions. Duplicate settings through the editor and use CSV for the full question set.',
+            'This exam has more than 100 questions. Duplicate settings through the editor and use CSV for the full question set.',
           );
         const { exam: copy } = await post(
           '/admin/exams',
@@ -117,8 +117,8 @@ export function ExamQuickActions({ exam, onSaved }) {
           action === 'duplicate'
             ? 'Create a draft copy?'
             : exam.status === 'published'
-              ? 'Unpublish examination?'
-              : 'Publish examination?'
+              ? 'Unpublish exam?'
+              : 'Publish exam?'
         }
         description={
           action === 'duplicate'
@@ -166,7 +166,7 @@ export function BankBulkActions({ selected, onComplete }) {
         copied++;
         setDone(copied);
       }
-      useToasts.getState().add(`${copied} questions added to the examination.`);
+      useToasts.getState().add(`${copied} questions added to the exam.`);
       setOpen(false);
       onComplete();
     } catch (failure) {
@@ -181,7 +181,7 @@ export function BankBulkActions({ selected, onComplete }) {
   return (
     <section className="admin-bulk-bar">
       <strong>{selected.length} selected</strong>
-      <ExamPicker all={false} label="Add to examination" value={target} onChange={setTarget} />
+      <ExamPicker all={false} label="Add to exam" value={target} onChange={setTarget} />
       <Button
         disabled={!selected.length || !target || selected.length > 50}
         onClick={() => {
@@ -201,7 +201,7 @@ export function BankBulkActions({ selected, onComplete }) {
           if (!busy) setOpen(value);
         }}
         title="Copy these questions?"
-        description={`Add ${selected.length} question copies to examination #${target}. Source questions stay unchanged.`}
+        description={`Add ${selected.length} question copies to exam #${target}. Source questions stay unchanged.`}
         footer={
           <>
             <Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>

@@ -30,7 +30,7 @@ export function useIntegrity(id, active, scope) {
       if (document.hidden && !hidden)
         queue.record(
           'tab_hidden',
-          'You left the examination tab. Please keep this tab visible while answering.',
+          'You left the exam tab. Please keep this tab visible while answering.',
         );
       hidden = document.hidden;
       queue.flush().catch(() => {});
@@ -60,8 +60,8 @@ export function useIntegrity(id, active, scope) {
       queue.record(
         type,
         event.type === 'contextmenu'
-          ? 'The context menu is disabled during this examination.'
-          : 'Copy, cut, and paste are disabled during this examination.',
+          ? 'The context menu is disabled during this exam.'
+          : 'Copy, cut, and paste are disabled during this exam.',
       );
     }
     document.addEventListener('visibilitychange', visibility);

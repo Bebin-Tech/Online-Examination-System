@@ -75,7 +75,7 @@ function DetailDrawer({ id, onClose }) {
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={exam?.title || 'Examination details'}
+      title={exam?.title || 'Exam details'}
       description="Review the schedule and marking rules before you start."
     >
       {resource.loading ? (
@@ -156,8 +156,8 @@ export function Exams() {
           value={draft}
           onChange={(value) => setDraft(value.slice(0, 100))}
           onSearch={(value) => update('search', value.trim())}
-          label="Search examinations"
-          placeholder="Search by examination title…"
+          label="Search exams"
+          placeholder="Search by exam title…"
         />
         <Select label="Subject" value={subject} onChange={(e) => update('subject', e.target.value)}>
           <option value="">All subjects</option>
@@ -170,7 +170,7 @@ export function Exams() {
           value={availability}
           onChange={(e) => update('availability', e.target.value)}
         >
-          <option value="">All examinations</option>
+          <option value="">All exams</option>
           {Object.entries(availabilityLabels).map(([value, label]) => (
             <option value={value} key={value}>
               {label}
@@ -179,8 +179,8 @@ export function Exams() {
         </Select>
       </FilterBar>
       <div className="student-list-toolbar">
-        <p>Read the examination brief before starting your timer.</p>
-        <div role="group" aria-label="Examination view">
+        <p>Read the exam brief before starting your timer.</p>
+        <div role="group" aria-label="Exam view">
           <Button
             variant={view === 'grid' ? 'secondary' : 'ghost'}
             size="icon"
@@ -224,7 +224,7 @@ export function Exams() {
             ) : (
               <Card>
                 <EmptyState
-                  title="No matching examinations"
+                  title="No matching exams"
                   description="Try another subject, clear your search or check back for new schedules."
                   action={
                     <Button variant="secondary" onClick={() => setParams({})}>
@@ -276,7 +276,7 @@ export function ExamDetails() {
     try {
       const data = await post(`/exams/${id}/start`);
       useSession.getState().mergeSession(data.session);
-      useToasts.getState().add('Examination ready. Your timer is running.');
+      useToasts.getState().add('Exam ready. Your timer is running.');
       navigate(`/attempts/${data.attempt.id}`, { state: { initialAttempt: data.attempt } });
     } catch (error) {
       useToasts.getState().add(error.message, 'error');
@@ -286,11 +286,11 @@ export function ExamDetails() {
   return (
     <div className="student-page">
       <Link className="portal-text-link" to="/exams">
-        All examinations
+        All exams
       </Link>
       <PageHeading
         eyebrow="A MOMENT TO PREPARE"
-        title={exam?.title || 'Examination instructions'}
+        title={exam?.title || 'Exam instructions'}
         description={exam?.description || 'Understand the rules before you begin.'}
       />
       <ResourceState resource={resource}>
@@ -365,14 +365,14 @@ export function ExamDetails() {
                       An attempt is already in progress. Resume it to see your remaining time.
                     </p>
                     <Button asChild className="student-full-width">
-                      <Link to={`/attempts/${exam.active_attempt_id}`}>Resume examination</Link>
+                      <Link to={`/attempts/${exam.active_attempt_id}`}>Resume exam</Link>
                     </Button>
                   </>
                 ) : (
                   <>
                     <Checkbox
-                      label="I agree to the examination rules"
-                      description="The timer starts when you confirm Begin examination."
+                      label="I agree to the exam rules"
+                      description="The timer starts when you confirm Begin exam."
                       checked={agreed}
                       onChange={(e) => setAgreed(e.target.checked)}
                     />
@@ -382,7 +382,7 @@ export function ExamDetails() {
                       onClick={() => setConfirm(true)}
                     >
                       {exam.can_start
-                        ? 'Start examination'
+                        ? 'Start exam'
                         : exam.availability === 'upcoming'
                           ? 'Not open yet'
                           : 'Currently unavailable'}
@@ -408,7 +408,7 @@ export function ExamDetails() {
         onOpenChange={setConfirm}
         title="Ready to begin?"
         description={`Your timer starts immediately and continues while you are away. The closing time may shorten the ${exam?.duration_minutes || 0}-minute duration.`}
-        confirmLabel="Begin examination"
+        confirmLabel="Begin exam"
         onConfirm={start}
       />
     </div>

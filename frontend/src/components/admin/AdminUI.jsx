@@ -37,7 +37,7 @@ export function ResourceState({ resource, children }) {
 export function ExamPicker({
   value,
   onChange,
-  label = 'Examination',
+  label = 'Exam',
   all = true,
   error,
   disabled = false,
@@ -72,9 +72,9 @@ function ExamPickerInner({ value, onChange, label, all, error, disabled }) {
         onChange={(event) => onChange(event.target.value)}
       >
         {all ? (
-          <option value="">All examinations</option>
+          <option value="">All exams</option>
         ) : (
-          <option value="">Choose an examination</option>
+          <option value="">Choose an exam</option>
         )}
         {value && !resource.data?.items.some((exam) => String(exam.id) === String(value)) && (
           <option value={value}>Selected exam #{value}</option>
@@ -87,7 +87,7 @@ function ExamPickerInner({ value, onChange, label, all, error, disabled }) {
       </Select>
       {!disabled && (
         <details className="picker-search">
-          <summary>Find another examination</summary>
+          <summary>Find another exam</summary>
           <div className="flex gap-2 items-end">
             <Field
               label="Exam title search"

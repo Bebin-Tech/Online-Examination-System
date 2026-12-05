@@ -30,7 +30,7 @@ async function requestRecovery(result) {
 
 it('shows administrator verification instructions without claiming email delivery in manual mode', async () => {
   await requestRecovery({ delivery: 'administrator' });
-  expect(await screen.findByText(/Contact your examination administrator/)).toBeInTheDocument();
+  expect(await screen.findByText(/Contact your exam administrator/)).toBeInTheDocument();
   expect(screen.queryByText(/Check your inbox/)).not.toBeInTheDocument();
   expect(post).toHaveBeenCalledWith('/auth/forgot-password', { email: 'student@example.test' });
 });
@@ -38,5 +38,5 @@ it('shows administrator verification instructions without claiming email deliver
 it('preserves the non-enumerating email acknowledgement for configured email delivery', async () => {
   await requestRecovery(null);
   expect(await screen.findByText(/If this email belongs to an active account/)).toBeInTheDocument();
-  expect(screen.queryByText(/Contact your examination administrator/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Contact your exam administrator/)).not.toBeInTheDocument();
 });

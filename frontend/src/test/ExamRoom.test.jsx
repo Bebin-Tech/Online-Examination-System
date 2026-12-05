@@ -145,7 +145,7 @@ function saves() {
   return api.mock.calls.filter((call) => call[0] === 'PUT');
 }
 
-describe('Examination UI with the real attempt coordinator', () => {
+describe('Exam UI with the real attempt coordinator', () => {
   it('keeps an unsuccessful save visible and retries the retained revision', async () => {
     api.mockRejectedValueOnce(
       Object.assign(new Error('Save temporarily unavailable'), { status: 503 }),
@@ -273,7 +273,7 @@ describe('Examination UI with the real attempt coordinator', () => {
     choose();
     fireEvent.click(screen.getByRole('button', { name: 'Submit exam', exact: true }));
     expect(post).not.toHaveBeenCalled();
-    const dialog = screen.getByRole('dialog', { name: 'Submit your examination?' });
+    const dialog = screen.getByRole('dialog', { name: 'Submit your exam?' });
     expect(dialog).toHaveTextContent('Unanswered2');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save and submit' }));
     await settle();
@@ -420,7 +420,7 @@ describe('Examination UI with the real attempt coordinator', () => {
       });
       await settle();
       expect(screen.getByRole('dialog', { name: 'Keep your focus here.' })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Continue examination' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue exam' }));
       act(() => {
         Object.defineProperty(document, 'hidden', { configurable: true, value: false });
         document.dispatchEvent(new Event('visibilitychange'));
@@ -435,7 +435,7 @@ describe('Examination UI with the real attempt coordinator', () => {
     await act(async () => {
       router.navigate('/results');
     });
-    expect(screen.getByRole('dialog', { name: 'Leave this examination?' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Leave this exam?' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Stay here' }));
     expect(screen.getByRole('radio', { name: 'A controlled economic resource' })).toBeChecked();
     await act(async () => {

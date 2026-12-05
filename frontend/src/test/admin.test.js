@@ -58,7 +58,7 @@ describe('Admin authoring contracts', () => {
     expect(examSchema.safeParse({ ...exam, duration_minutes: '1.5' }).success).toBe(false);
     expect(examSchema.safeParse({ ...exam, pass_percentage: '40.001' }).success).toBe(false);
   });
-  it('deactivates archived examinations and strips read-only fields', () => {
+  it('deactivates archived exams and strips read-only fields', () => {
     const data = examBody(examSchema.parse({ ...exam, status: 'archived', id: 1 }));
     expect(data.is_active).toBe(false);
     expect(data).not.toHaveProperty('id');

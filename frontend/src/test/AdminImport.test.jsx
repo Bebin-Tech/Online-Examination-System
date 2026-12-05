@@ -10,7 +10,7 @@ vi.mock('../api/client', () => ({ client: { post: vi.fn() } }));
 vi.mock('../components/admin/AdminUI', () => ({
   ExamPicker: ({ value, onChange, disabled }) => (
     <label>
-      Examination
+      Exam
       <select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
         <option value="1">Commerce practice</option>
       </select>

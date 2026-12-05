@@ -18,7 +18,7 @@ export function SearchBar({
   onChange,
   onSearch,
   label = 'Search',
-  placeholder = 'Search examinations…',
+  placeholder = 'Search exams…',
   className,
 }) {
   return (

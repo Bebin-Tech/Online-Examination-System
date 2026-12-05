@@ -126,27 +126,27 @@ try {
     'Admin login loads real average, pass-rate, participation, and top-performer charts on desktop and mobile',
   );
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole('link', { name: 'Create examination', exact: true }).click();
+  await page.getByRole('link', { name: 'Create exam', exact: true }).click();
   await page.getByLabel('Title', { exact: true }).fill(title);
   await page
     .getByLabel('Description', { exact: true })
-    .fill('An examination created through the Admin interface.');
+    .fill('An exam created through the Admin interface.');
   await page
     .getByLabel('Student instructions')
     .fill('Read carefully. Select exactly one answer for each question.');
   await page.getByLabel('Enable negative marking').check();
   await page.getByLabel('Default penalty per wrong answer').fill('0.25');
-  await page.getByRole('button', { name: 'Save examination', exact: true }).click();
+  await page.getByRole('button', { name: 'Save exam', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/exams\/\d+\/edit$/);
   const examId = page.url().match(/exams\/(\d+)/)[1];
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue(title);
   await page.getByLabel('Publication status').selectOption('published');
-  await page.getByRole('button', { name: 'Save examination', exact: true }).click();
-  await page.getByRole('button', { name: 'Save published examination', exact: true }).click();
+  await page.getByRole('button', { name: 'Save exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Save published exam', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByLabel('Publication status').selectOption('draft');
   pass('Draft creation stores settings; the server rejects publishing an empty question set');
-  await page.getByRole('link', { name: "Manage this examination's questions" }).click();
+  await page.getByRole('link', { name: "Manage this exam's questions" }).click();
   await page.getByRole('link', { name: 'Add question', exact: true }).click();
   await page
     .getByLabel('Question text', { exact: true })
@@ -204,8 +204,8 @@ try {
   await page.goto(`${base}/admin/exams/${examId}/edit`);
   await page.getByLabel('Publication status').selectOption('published');
   await page.getByLabel('Duration (minutes)', { exact: true }).fill('45');
-  await page.getByRole('button', { name: 'Save examination', exact: true }).click();
-  await page.getByRole('button', { name: 'Save published examination', exact: true }).click();
+  await page.getByRole('button', { name: 'Save exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Save published exam', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/exams$/);
   await page.getByLabel('Exam title', { exact: true }).fill(title);
   await page.getByRole('button', { name: 'Search', exact: true }).click();
@@ -227,10 +227,10 @@ try {
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   pass(
-    'Publishing saves revised settings; deletion preserves history and cannot empty a published examination',
+    'Publishing saves revised settings; deletion preserves history and cannot empty a published exam',
   );
   await page.goto(`${base}/admin/results`);
-  await page.getByLabel('Search Student or examination').fill(studentEmail);
+  await page.getByLabel('Search Student or exam').fill(studentEmail);
   await page.getByRole('button', { name: 'Apply report filters' }).click();
   await expect(page.getByText('2 matching completed attempts', { exact: true })).toBeVisible();
   await page.getByLabel('Outcome', { exact: true }).selectOption('true');
@@ -284,7 +284,7 @@ try {
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Confirm access change' })).toBeDisabled();
-  await page.getByLabel('Reason for access change').fill('Temporary examination access review.');
+  await page.getByLabel('Reason for access change').fill('Temporary exam access review.');
   await page.getByRole('button', { name: 'Confirm access change' }).click();
   await expect(page.getByRole('table').getByText('Inactive', { exact: true })).toBeVisible();
   const inactive = await context.request.get(`${base}/api/v1/auth/me`, {
@@ -302,14 +302,14 @@ try {
   );
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`${base}/admin/exams/${examId}/edit`);
-  await expect(page.getByRole('heading', { name: 'Edit examination', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Edit exam', exact: true })).toBeVisible();
   await noOverflow();
   await shot('exam-editor');
   await page.goto(`${base}/admin/exams?search=${encodeURIComponent(title)}`);
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
-  await page.getByRole('button', { name: 'Remove examination', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'No examinations found' })).toBeVisible();
-  pass('Confirmed examination removal hides the catalog entry while retaining historical records');
+  await page.getByRole('button', { name: 'Remove exam', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'No exams found' })).toBeVisible();
+  pass('Confirmed exam removal hides the catalog entry while retaining historical records');
   // Force more than one page to verify the pagination contract, not only a visual control.
   await page.goto(`${base}/admin/questions`);
   await expect(page.getByText(/Page 1 of/)).toBeVisible();

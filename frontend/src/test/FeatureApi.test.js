@@ -11,7 +11,7 @@ vi.mock('../api/client', () => ({
   client: { post: vi.fn() },
 }));
 beforeEach(() => vi.clearAllMocks());
-it('preserves existing profile and examination mutation contracts', () => {
+it('preserves existing profile and exam mutation contracts', () => {
   authApi.updateProfile({ name: 'Test Student' });
   expect(api).toHaveBeenCalledWith('PATCH', '/auth/me', { name: 'Test Student' });
   examApi.save(3, { revision: 2, answers: [] });

@@ -18,7 +18,7 @@ afterEach(() => {
   client.defaults.adapter = undefined;
   window.history.replaceState({}, '', '/');
 });
-it('refuses to install the examination simulator in production', () => {
+it('refuses to install the exam simulator in production', () => {
   vi.stubEnv('DEV', false);
   expect(() => installExamPreview()).toThrow('development-only');
 });

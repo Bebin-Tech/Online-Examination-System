@@ -25,6 +25,8 @@ import { EmptyState, ErrorState, FilterBar } from '../components/shared/Patterns
 import { ChartCard } from '../components/shared/ChartCard';
 import { PageHeading, PendingNotice, ResourceState } from '../features/student/components';
 import { elapsedTime, performanceTrend } from '../features/student/metrics';
+import { noAnswersSubmitted } from '../utils/presentation';
+import { SubmissionNote } from '../features/student/SubmissionNote';
 import { LegacyResultDetails } from './admin/LegacyResultReview';
 import { date, number, subjects } from '../utils/format';
 
@@ -52,7 +54,7 @@ export function Results() {
   const columns = [
     {
       key: 'exam_title',
-      label: 'Examination',
+      label: 'Exam',
       sortable: true,
       render: (item) => (
         <span className="student-table-title">
@@ -61,6 +63,7 @@ export function Results() {
             Attempt {item.attempt_number}
             {item.status === 'expired' ? ' · Time expired' : ''}
           </small>
+          <SubmissionNote item={item} />
         </span>
       ),
     },
@@ -134,11 +137,11 @@ export function Results() {
             />
             <div>
               <div className="student-section-heading">
-                <h2>Examination history</h2>
+                <h2>Exam history</h2>
                 <p>Sorting applies to the current page.</p>
               </div>
               <DataTable
-                caption="Completed examination attempts"
+                caption="Completed exam attempts"
                 rows={resource.data.items.map((item) => ({
                   ...item,
                   score: Number(item.score),
@@ -154,7 +157,7 @@ export function Results() {
                 onRowClick={(item) => navigate(`/attempts/${item.id}/result`)}
                 preferenceKey="student.results"
                 emptyTitle="No results to show"
-                emptyDescription="Complete an examination or change your filters to see results."
+                emptyDescription="Complete an exam or change your filters to see results."
               />
             </div>
           </>
@@ -191,7 +194,7 @@ function RetakeAction({ examId }) {
     <Button asChild variant="secondary">
       <Link to={`/exams/${examId}`}>
         <RotateCcw size={16} />
-        Retake examination
+        Retake exam
       </Link>
     </Button>
   ) : (
@@ -312,15 +315,15 @@ function StudentResultDetails() {
   if (resource.error)
     return (
       <div className="student-page">
-        <PageHeading title="Examination result" eyebrow="YOUR RESULTS" />
+        <PageHeading title="Exam result" eyebrow="YOUR RESULTS" />
         {resource.error.status === 409 ? (
           <Card>
             <EmptyState
-              title="Your examination is still in progress"
+              title="Your exam is still in progress"
               description="Submit your attempt to receive a server-graded result."
               action={
                 <Button asChild>
-                  <Link to={`/attempts/${id}`}>Resume examination</Link>
+                  <Link to={`/attempts/${id}`}>Resume exam</Link>
                 </Button>
               }
             />
@@ -347,6 +350,15 @@ function StudentResultDetails() {
           </Button>
         }
       />
+      {noAnswersSubmitted(result) && (
+        <div role="status" className="student-notice">
+          <MinusCircle size={18} />
+          <p>
+            <strong>No answers submitted.</strong> This attempt is included in your score history.
+            Your selected review filter shows which questions were skipped.
+          </p>
+        </div>
+      )}
       <Card className={`student-result-hero ${result.passed ? 'is-passed' : ''}`}>
         <CircularProgress value={Number(result.percentage)} size={152} label="Final score" />
         <div>
@@ -365,7 +377,7 @@ function StudentResultDetails() {
           <span className="student-description">
             {result.status === 'expired'
               ? 'Finalized after the time limit.'
-              : 'Examination submitted and graded.'}
+              : 'Exam submitted and graded.'}
           </span>
         </div>
       </Card>

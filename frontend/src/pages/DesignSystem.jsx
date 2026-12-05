@@ -240,7 +240,7 @@ function FormsAndOverlays() {
           <Button loading={busy} onClick={demonstrateLoading}>
             {busy ? 'Saving changes' : 'Try loading state'}
           </Button>
-          <Tooltip content="More examination actions">
+          <Tooltip content="More exam actions">
             <Button
               variant="secondary"
               size="icon"
@@ -299,7 +299,7 @@ function FormsAndOverlays() {
               </Select>
             </div>
             <div className="ds-grid-2">
-              <DatePicker label="Examination date" />
+              <DatePicker label="Exam date" />
               <DateTime label="Opening time" />
             </div>
             <Textarea
@@ -308,8 +308,8 @@ function FormsAndOverlays() {
               hint="Keep instructions brief and easy to understand."
             />
             <Checkbox
-              label="I have reviewed the examination rules"
-              description="Your timer starts only when you begin the examination."
+              label="I have reviewed the exam rules"
+              description="Your timer starts only when you begin the exam."
               checked={confirmed}
               onChange={(event) => setConfirmed(event.target.checked)}
             />
@@ -367,7 +367,7 @@ function FormsAndOverlays() {
         open={drawer}
         onOpenChange={setDrawer}
         title="Accountancy foundations"
-        description="Examination details · demonstration only"
+        description="Exam details · demonstration only"
       >
         <div className="ds-form">
           <Badge tone="primary">Available</Badge>
@@ -386,7 +386,7 @@ function FormsAndOverlays() {
           <Button
             onClick={() => {
               setDrawer(false);
-              notify('Preview closed. No examination was started.', 'info');
+              notify('Preview closed. No exam was started.', 'info');
             }}
           >
             Done reviewing
@@ -397,7 +397,7 @@ function FormsAndOverlays() {
         open={confirm}
         onOpenChange={setConfirm}
         title="Remove this example?"
-        description="This is a component demonstration. Your real examinations and results are unaffected."
+        description="This is a component demonstration. Your real exams and results are unaffected."
         confirmLabel="Remove example"
         destructive
         onConfirm={() => notify('The demonstration action is complete.')}
@@ -420,7 +420,7 @@ function DataAndPatterns() {
   const columns = [
     {
       key: 'title',
-      label: 'Examination',
+      label: 'Exam',
       sortable: true,
       render: (row) => (
         <div className="ds-table-title">
@@ -468,7 +468,7 @@ function DataAndPatterns() {
             value={search}
             onChange={setSearch}
             label="Search demonstration results"
-            placeholder="Find an examination…"
+            placeholder="Find an exam…"
           />
           <Select
             label="Filter subject"
@@ -482,7 +482,7 @@ function DataAndPatterns() {
           </Select>
         </FilterBar>
         <DataTable
-          caption="Demonstration examination results"
+          caption="Demonstration exam results"
           rows={rows}
           columns={columns}
           preferenceKey="showcase.results"
@@ -491,7 +491,7 @@ function DataAndPatterns() {
           onSelectionChange={setSelected}
           onRowClick={setRecord}
           pageSize={4}
-          emptyDescription="Try a different examination title or subject."
+          emptyDescription="Try a different exam title or subject."
         />
       </div>
       <div className="ds-grid-2">
@@ -552,7 +552,7 @@ function DataAndPatterns() {
             onStepChange={setStep}
           />
           <div className="ds-divider" />
-          <ProgressBar value={step + 1} max={4} label="Examination setup" showValue />
+          <ProgressBar value={step + 1} max={4} label="Exam setup" showValue />
           <div className="ds-button-row">
             <Button
               variant="secondary"
@@ -579,15 +579,15 @@ function DataAndPatterns() {
         <Card>
           <EmptyState
             title="Your progress starts here"
-            description="Complete your first examination to see your strengths take shape."
+            description="Complete your first exam to see your strengths take shape."
             action={
               <Button
                 variant="secondary"
                 onClick={() =>
-                  notify('Examination discovery is introduced in the Student phase.', 'info')
+                  notify('Exam discovery is introduced in the Student phase.', 'info')
                 }
               >
-                Explore examinations
+                Explore exams
               </Button>
             }
           />
@@ -613,7 +613,7 @@ function DataAndPatterns() {
         onOpenChange={(open) => {
           if (!open) setRecord(null);
         }}
-        title={record?.title || 'Examination result'}
+        title={record?.title || 'Exam result'}
         description="Demonstration result; no real Student data."
       >
         {record && (
@@ -639,7 +639,7 @@ function NavigationPatterns() {
   ];
   const adminItems = [
     { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-    { to: '/admin/exams', label: 'Examinations', icon: BookOpen },
+    { to: '/admin/exams', label: 'Exams', icon: BookOpen },
     { to: '/admin/questions', label: 'Question bank', icon: FileText },
     { to: '/admin/results', label: 'Results', icon: TrendingUp },
     { to: '/admin/students', label: 'Students', icon: Users },

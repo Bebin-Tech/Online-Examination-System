@@ -107,7 +107,7 @@ export function QuestionSidebar({ examId, currentId, onPositionsSaved }) {
   );
   return (
     <aside className="admin-question-rail">
-      <h2>In this examination</h2>
+      <h2>In this exam</h2>
       <ResourceState resource={resource}>
         {(data) => (
           <>

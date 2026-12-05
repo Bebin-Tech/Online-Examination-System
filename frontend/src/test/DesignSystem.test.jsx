@@ -66,7 +66,7 @@ describe('Commerce UI foundations', () => {
     mount(
       <Dialog
         title="Exam instructions"
-        description="Review the examination rules."
+        description="Review the exam rules."
         trigger={<Button>Read instructions</Button>}
       >
         <p>Your timer starts when you begin.</p>
@@ -75,7 +75,7 @@ describe('Commerce UI foundations', () => {
     const trigger = screen.getByRole('button', { name: 'Read instructions' });
     await user.click(trigger);
     expect(screen.getByRole('dialog', { name: 'Exam instructions' })).toHaveAccessibleDescription(
-      'Review the examination rules.',
+      'Review the exam rules.',
     );
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -90,9 +90,9 @@ describe('Commerce UI foundations', () => {
         <ConfirmDialog
           open={open}
           onOpenChange={setOpen}
-          title="Remove examination?"
+          title="Remove exam?"
           description="Existing results will be preserved."
-          confirmLabel="Remove examination"
+          confirmLabel="Remove exam"
           onConfirm={confirm}
           destructive
         />
@@ -100,7 +100,7 @@ describe('Commerce UI foundations', () => {
     }
     mount(<Example />);
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
-    await user.click(screen.getByRole('button', { name: 'Remove examination' }));
+    await user.click(screen.getByRole('button', { name: 'Remove exam' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The record could not be removed.');
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -111,15 +111,15 @@ describe('Commerce UI foundations', () => {
     mount(
       <Tabs
         items={[
-          { value: 'one', label: 'Available', content: 'Available examinations' },
-          { value: 'two', label: 'Upcoming', content: 'Upcoming examinations' },
+          { value: 'one', label: 'Available', content: 'Available exams' },
+          { value: 'two', label: 'Upcoming', content: 'Upcoming exams' },
         ]}
       />,
     );
     screen.getByRole('tab', { name: 'Available' }).focus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Upcoming' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Upcoming examinations');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Upcoming exams');
   });
   it('persists the selected theme and updates the root token scope', async () => {
     mount(<ThemeToggle />);

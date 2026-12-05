@@ -132,7 +132,7 @@ export function AuthPage({ mode }) {
           <h2>{sent === 'administrator' ? 'Your next step' : 'Check your inbox'}</h2>
           <p>
             {sent === 'administrator'
-              ? 'Contact your examination administrator to verify your identity and receive a password reset link. Automatic email is not configured for this site.'
+              ? 'Contact your exam administrator to verify your identity and receive a password reset link. Automatic email is not configured for this site.'
               : 'If this email belongs to an active account, a reset link will be sent. Check your inbox and spam folder.'}
           </p>
           <Button asChild variant="secondary">

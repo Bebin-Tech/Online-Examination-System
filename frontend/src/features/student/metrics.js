@@ -23,6 +23,7 @@ export function performanceTrend(results) {
         new Date(item.submitted_at),
       ),
       value: Number(item.percentage),
+      passMark: item.pass_percentage == null ? null : Number(item.pass_percentage),
     }));
 }
 export function elapsedTime(result) {

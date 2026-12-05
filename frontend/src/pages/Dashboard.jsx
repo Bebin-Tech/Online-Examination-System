@@ -14,6 +14,8 @@ import {
 } from '../features/student/components';
 import { performanceTrend, subjectPerformance } from '../features/student/metrics';
 import { date, number } from '../utils/format';
+import { counted, displayName, scoreChange } from '../utils/presentation';
+import { SubmissionNote } from '../features/student/SubmissionNote';
 
 function SubjectInsights({ items }) {
   const ids = items.map((item) => item.id).join(',');
@@ -40,16 +42,38 @@ function SubjectInsights({ items }) {
         />
       </Card>
     );
+  const trend = performanceTrend(
+    items.map((item) => ({
+      ...item,
+      pass_percentage: resource.data.find((review) => review.id === item.id)?.exam.pass_percentage,
+    })),
+  );
   return (
-    <ChartCard
-      title="Strength across subjects"
-      description={`Weighted by possible marks across your latest ${items.length} completed attempts.`}
-      kind="bar"
-      data={subjectPerformance(resource.data)}
-      xKey="subject"
-      unit="%"
-      series={[{ key: 'value', name: 'Score' }]}
-    />
+    <>
+      <ChartCard
+        title="Your progress"
+        description={`Latest ${items.length} completed attempts, oldest to newest. ${items.length < 3 ? 'Take more exams to see your trend.' : 'The dashed line shows each exam’s pass mark.'}`}
+        data={trend}
+        kind="line"
+        unit="%"
+        showValues
+        series={[
+          { key: 'value', name: 'Score' },
+          ...(trend.some((item) => item.passMark != null)
+            ? [{ key: 'passMark', name: 'Pass mark', dashed: true }]
+            : []),
+        ]}
+      />
+      <ChartCard
+        title="Strength across subjects"
+        description={`Weighted by possible marks across your latest ${items.length} completed attempts.`}
+        kind="bar"
+        data={subjectPerformance(resource.data)}
+        xKey="subject"
+        unit="%"
+        series={[{ key: 'value', name: 'Score' }]}
+      />
+    </>
   );
 }
 export function Dashboard() {
@@ -69,11 +93,11 @@ export function Dashboard() {
     <div className="student-page">
       <PageHeading
         eyebrow="YOUR LEARNING, IN FOCUS"
-        title={`Good to see you, ${user.name.split(' ')[0]}.`}
+        title={`Good to see you, ${displayName(user.name).split(' ')[0]}.`}
         description="A clear view of your progress. A confident next step."
         action={
           <Button asChild>
-            <Link to="/exams">Explore examinations</Link>
+            <Link to="/exams">Explore exams</Link>
           </Button>
         }
       />
@@ -90,12 +114,66 @@ export function Dashboard() {
               }
               onRefresh={resource.reload}
             />
+            {data.active.items.map((exam) => (
+              <section key={exam.id} className="student-resume">
+                <span className="student-resume-icon">
+                  <Play size={22} />
+                </span>
+                <div>
+                  <Badge tone="warning">In progress</Badge>
+                  <h2>{exam.title}</h2>
+                  <p>Continue your active attempt. Your original timer is still running.</p>
+                </div>
+                <Button asChild>
+                  <Link to={`/attempts/${exam.active_attempt_id}`}>Continue exam</Link>
+                </Button>
+              </section>
+            ))}
+            {data.active.pagination.total > data.active.items.length && (
+              <Link to="/exams?availability=in_progress" className="portal-text-link">
+                View all active attempts
+              </Link>
+            )}
+            {!data.active.items.length && (
+              <Card className="student-next-exam" aria-label="Next exam">
+                {data.available.items.length ? (
+                  <>
+                    <div>
+                      <span className="portal-eyebrow">NEXT OPEN EXAM</span>
+                      <h2>{data.available.items[0].title}</h2>
+                      <p>
+                        {data.available.items[0].duration_minutes} minutes ·{' '}
+                        {data.available.items[0].question_count} questions · Pass mark{' '}
+                        {number(data.available.items[0].pass_percentage)}%
+                      </p>
+                    </div>
+                    <Button asChild>
+                      <Link to={`/exams/${data.available.items[0].id}`}>Start exam</Link>
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <h2>No exams open right now</h2>
+                      <p>
+                        {data.upcoming.items[0]
+                          ? `Next opening: ${date([...data.upcoming.items].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0].starts_at)}`
+                          : 'New exams will appear here when they are published.'}
+                      </p>
+                    </div>
+                    <Button asChild variant="secondary">
+                      <Link to="/exams">Browse exams</Link>
+                    </Button>
+                  </>
+                )}
+              </Card>
+            )}
             <div className="student-stats">
               {[
                 [
                   'Exams completed',
                   data.stats.completed_attempts,
-                  'Every attempt moves you forward',
+                  scoreChange(data.results.items),
                   BookOpenCheck,
                 ],
                 [
@@ -117,33 +195,20 @@ export function Dashboard() {
                 [
                   'Pass rate',
                   data.stats.pass_rate == null ? '—' : `${number(data.stats.pass_rate)}%`,
-                  `${data.stats.passed_attempts} passed attempts`,
+                  `${counted(data.stats.passed_attempts, 'passed attempt')} · View results`,
                   CheckCircle2,
                 ],
               ].map(([label, value, note, icon]) => (
-                <StatCard key={label} label={label} value={value} note={note} icon={icon} />
+                <Link
+                  key={label}
+                  to={label === 'Pass rate' ? '/results?passed=true' : '/results'}
+                  className="student-stat-link"
+                  aria-label={`${label}: ${value}. View results`}
+                >
+                  <StatCard label={label} value={value} note={note} icon={icon} />
+                </Link>
               ))}
             </div>
-            {data.active.items.map((exam) => (
-              <section key={exam.id} className="student-resume">
-                <span className="student-resume-icon">
-                  <Play size={22} />
-                </span>
-                <div>
-                  <Badge tone="warning">In progress</Badge>
-                  <h2>{exam.title}</h2>
-                  <p>Continue your active attempt. Your original timer is still running.</p>
-                </div>
-                <Button asChild>
-                  <Link to={`/attempts/${exam.active_attempt_id}`}>Continue exam</Link>
-                </Button>
-              </section>
-            ))}
-            {data.active.pagination.total > data.active.items.length && (
-              <Link to="/exams?availability=in_progress" className="portal-text-link">
-                View all active attempts
-              </Link>
-            )}
             <div className="student-dashboard-grid">
               <section className="student-dashboard-exams">
                 <div className="student-section-heading">
@@ -168,11 +233,11 @@ export function Dashboard() {
                 ) : (
                   <Card>
                     <EmptyState
-                      title="A little room to prepare"
-                      description="No examinations are available to start right now. Browse upcoming schedules."
+                      title="No exams open right now"
+                      description="Check upcoming schedules or return when a new exam is published."
                       action={
                         <Button asChild variant="secondary">
-                          <Link to="/exams">Browse examinations</Link>
+                          <Link to="/exams">Browse exams</Link>
                         </Button>
                       }
                     />
@@ -199,14 +264,6 @@ export function Dashboard() {
                 )}
               </section>
               <aside className="student-insights">
-                <ChartCard
-                  title="Your progress, in perspective"
-                  description={`Latest ${data.results.items.length} completed attempts, oldest to newest.`}
-                  data={performanceTrend(data.results.items)}
-                  kind="line"
-                  unit="%"
-                  series={[{ key: 'value', name: 'Score' }]}
-                />
                 <SubjectInsights items={data.results.items} />
               </aside>
             </div>
@@ -232,6 +289,7 @@ export function Dashboard() {
                         <span>
                           Attempt {item.attempt_number} · {date(item.submitted_at)}
                         </span>
+                        <SubmissionNote item={item} />
                       </div>
                       <strong>{number(item.percentage)}%</strong>
                       <Badge tone={item.passed ? 'success' : 'danger'}>
@@ -243,10 +301,10 @@ export function Dashboard() {
               ) : (
                 <EmptyState
                   title="Your progress starts here"
-                  description="Complete your first examination to see your results and subject strengths."
+                  description="Complete your first exam to see your results and subject strengths."
                   action={
                     <Button asChild variant="secondary">
-                      <Link to="/exams">Find an examination</Link>
+                      <Link to="/exams">Find an exam</Link>
                     </Button>
                   }
                 />

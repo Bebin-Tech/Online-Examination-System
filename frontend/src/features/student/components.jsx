@@ -14,7 +14,7 @@ import { ErrorState } from '../../components/shared/Patterns';
 import { date, number } from '../../utils/format';
 
 export const availabilityLabels = {
-  available: 'Available now',
+  available: 'Open',
   upcoming: 'Upcoming',
   in_progress: 'In progress',
   expired: 'Closed',
@@ -32,7 +32,7 @@ export function PageHeading({ eyebrow, title, description, action }) {
     </header>
   );
 }
-export function ResourceState({ resource, children, label = 'Loading your examinations' }) {
+export function ResourceState({ resource, children, label = 'Loading your exams' }) {
   if (resource.loading)
     return (
       <Card>
@@ -55,7 +55,10 @@ export function PendingNotice({ pending, onRefresh }) {
 }
 export function SubjectTag({ subject }) {
   return (
-    <Badge tone={['Economics', 'Taxation', 'Banking'].includes(subject) ? 'accent' : 'primary'}>
+    <Badge
+      className={`student-subject-${(subject || 'Commerce').toLowerCase().replaceAll(' ', '-')}`}
+      tone={['Economics', 'Taxation', 'Banking'].includes(subject) ? 'accent' : 'primary'}
+    >
       <BookOpen size={13} />
       {subject || 'Commerce'}
     </Badge>
@@ -91,7 +94,17 @@ export function StudentExamCard({ exam, subject, onDetails, serverNow, list = fa
   return (
     <Card className={`student-exam-card ${list ? 'student-exam-row' : ''}`}>
       <div className="student-exam-card-top">
-        <SubjectTag subject={subject} />
+        <SubjectTag
+          subject={
+            subject ||
+            exam.subject ||
+            (exam.subjects?.length === 1
+              ? exam.subjects[0]
+              : exam.subjects?.length > 1
+                ? 'Mixed subjects'
+                : undefined)
+          }
+        />
         <Badge tone={exam.can_resume ? 'warning' : exam.can_start ? 'success' : 'neutral'}>
           {availabilityLabels[exam.availability] || 'Unavailable'}
         </Badge>

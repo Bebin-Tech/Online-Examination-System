@@ -10,7 +10,7 @@ export function Brand() {
         <BookOpen size={22} />
       </span>
       <span>
-        Commerce<span className="brand-sub">CAMPUS · EXAMINATIONS</span>
+        Commerce<span className="brand-sub">CAMPUS · EXAMS</span>
       </span>
     </Link>
   );

@@ -9,14 +9,14 @@ export function routeTitle(path) {
     '/forgot-password': 'Forgot password',
     '/reset-password': 'Reset password',
     '/dashboard': 'Student dashboard',
-    '/exams': 'Explore examinations',
+    '/exams': 'Explore exams',
     '/results': 'My results',
     '/profile': 'Profile and settings',
     '/account': 'Account settings',
     '/403': 'Access restricted',
     '/admin': 'Administrator overview',
-    '/admin/exams': 'Manage examinations',
-    '/admin/exams/new': 'Create examination',
+    '/admin/exams': 'Manage exams',
+    '/admin/exams/new': 'Create exam',
     '/admin/questions': 'Question bank',
     '/admin/questions/new': 'Add question',
     '/admin/questions/import': 'Import questions',
@@ -27,12 +27,12 @@ export function routeTitle(path) {
     '/admin/settings': 'Administrator settings',
   };
   if (exact[path]) return exact[path];
-  if (/^\/admin\/exams\/\d+\/edit$/.test(path)) return 'Edit examination';
+  if (/^\/admin\/exams\/\d+\/edit$/.test(path)) return 'Edit exam';
   if (/^\/admin\/questions\/\d+\/edit$/.test(path)) return 'Edit question';
   if (/^\/admin\/results\/\d+$/.test(path)) return 'Review attempt';
-  if (/^\/exams\/\d+$/.test(path)) return 'Examination instructions';
-  if (/^\/attempts\/\d+\/result$/.test(path)) return 'Examination result';
-  if (/^\/attempts\/\d+$/.test(path)) return 'Examination in progress';
+  if (/^\/exams\/\d+$/.test(path)) return 'Exam instructions';
+  if (/^\/attempts\/\d+\/result$/.test(path)) return 'Exam result';
+  if (/^\/attempts\/\d+$/.test(path)) return 'Exam in progress';
   return 'Page not found';
 }
 export function usePageTitle() {

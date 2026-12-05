@@ -23,7 +23,7 @@ export function AttemptReviewDrawer({ id, onClose }) {
       }}
       className="admin-review-drawer"
       title={`Attempt #${id || ''}`}
-      description="Server-graded answers and recorded examination activity."
+      description="Server-graded answers and recorded exam activity."
     >
       {id != null && <LegacyResultDetails key={id} admin attemptId={id} />}
     </Drawer>
@@ -48,7 +48,7 @@ export function StudentDetailDrawer({ student, onClose }) {
       }}
       className="admin-review-drawer"
       title={student?.name || 'Student details'}
-      description={student?.email || 'Examination history and performance.'}
+      description={student?.email || 'Exam history and performance.'}
     >
       {student && (
         <ResourceState
@@ -85,7 +85,7 @@ export function StudentDetailDrawer({ student, onClose }) {
               <AdminTable caption="Student attempt history">
                 <thead>
                   <tr>
-                    <th>Examination</th>
+                    <th>Exam</th>
                     <th>Date</th>
                     <th>Score</th>
                     <th>Review</th>

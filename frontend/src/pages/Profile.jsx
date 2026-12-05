@@ -63,7 +63,7 @@ export function Profile() {
         <span className="student-description">
           {session.user.created_at
             ? `Member since ${date(session.user.created_at)}`
-            : 'Your examination workspace'}
+            : 'Your exam workspace'}
         </span>
       </Card>
       <div className="student-profile-grid">
@@ -73,7 +73,7 @@ export function Profile() {
               <h2>Personal details</h2>
               <UserRound size={21} />
             </div>
-            <p className="student-description">Your name appears on your examination records.</p>
+            <p className="student-description">Your name appears on your exam records.</p>
             <form className="student-form" noValidate onSubmit={profile.handleSubmit(saveProfile)}>
               {profile.formState.errors.root && (
                 <p className="ui-callout ui-tone-danger" role="alert">

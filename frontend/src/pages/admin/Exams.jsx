@@ -39,7 +39,7 @@ export function AdminExams() {
       list.reload();
       useToasts
         .getState()
-        .add('Examination removed from the catalog. Historical results are preserved.');
+        .add('Exam removed from the catalog. Historical results are preserved.');
     } catch (err) {
       setError(err);
     } finally {
@@ -50,10 +50,10 @@ export function AdminExams() {
     <>
       <PageTitle
         eyebrow="ADMINISTRATION"
-        title="Examinations"
+        title="Exams"
         action={
           <Link className="btn btn-primary" to="/admin/exams/new">
-            Create examination
+            Create exam
           </Link>
         }
       >
@@ -102,7 +102,7 @@ export function AdminExams() {
                 <AdminTable>
                   <thead>
                     <tr>
-                      <th>Examination</th>
+                      <th>Exam</th>
                       <th>Schedule</th>
                       <th>Settings</th>
                       <th>Status</th>
@@ -160,19 +160,19 @@ export function AdminExams() {
                 </AdminTable>
               </div>
             ) : (
-              <Empty title="No examinations found">
-                Create an examination or change your filters.
+              <Empty title="No exams found">
+                Create an exam or change your filters.
               </Empty>
             )}
             <Pagination value={data.pagination} onChange={(page) => list.update({ page })} />
           </>
         )}
       </ResourceState>
-      <Modal open={!!target} title="Remove examination?" onClose={() => !busy && setTarget(null)}>
+      <Modal open={!!target} title="Remove exam?" onClose={() => !busy && setTarget(null)}>
         <p>
           Remove “{target?.title}” from the catalog and prevent new starts. Existing attempts and
           historical results remain intact. This removal cannot be undone from this interface; use
-          the archived status instead if you plan to reuse the examination.
+          the archived status instead if you plan to reuse the exam.
         </p>
         {error && <Failure error={error} />}
         <div className="modal-actions">
@@ -180,7 +180,7 @@ export function AdminExams() {
             Cancel
           </button>
           <button className="btn btn-danger" disabled={busy} onClick={remove}>
-            {busy ? 'Removing…' : 'Remove examination'}
+            {busy ? 'Removing…' : 'Remove exam'}
           </button>
         </div>
       </Modal>
@@ -257,8 +257,8 @@ function ExamForm({ exam }) {
         .getState()
         .add(
           exam
-            ? 'Examination updated.'
-            : 'Draft examination created. Add questions before publishing.',
+            ? 'Exam updated.'
+            : 'Draft exam created. Add questions before publishing.',
         );
       navigate(exam ? '/admin/exams' : `/admin/exams/${saved.id}/edit`, { replace: true });
     } catch (error) {
@@ -276,11 +276,11 @@ function ExamForm({ exam }) {
   return (
     <>
       <Link className="text-link" to="/admin/exams">
-        All examinations
+        All exams
       </Link>
       <PageTitle
-        eyebrow={exam ? `EXAMINATION #${exam.id}` : 'NEW EXAMINATION'}
-        title={exam ? 'Edit examination' : 'Create examination'}
+        eyebrow={exam ? `EXAM #${exam.id}` : 'NEW EXAM'}
+        title={exam ? 'Edit exam' : 'Create exam'}
       >
         Schedules use your browser timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).
       </PageTitle>
@@ -317,7 +317,7 @@ function ExamForm({ exam }) {
           <Alert tone="warning">
             Creation could not be confirmed. Check the{' '}
             <Link className="text-link" to="/admin/exams">
-              examination catalog
+              exam catalog
             </Link>{' '}
             before creating another copy.
           </Alert>
@@ -325,7 +325,7 @@ function ExamForm({ exam }) {
         <fieldset disabled={busy || isSubmitting}>
           <div className="admin-editor-grid">
             <section className="panel" hidden={step !== 0}>
-              <h2>Examination details</h2>
+              <h2>Exam details</h2>
               <Field
                 label="Title"
                 registration={register('title')}
@@ -350,7 +350,7 @@ function ExamForm({ exam }) {
             <section className="panel" hidden={step !== 1}>
               <h2>Schedule</h2>
               <p className="ui-description">
-                Times use your local timezone. Closing time may shorten the examination duration.
+                Times use your local timezone. Closing time may shorten the exam duration.
               </p>
               <div className="form-grid">
                 <Field
@@ -453,7 +453,7 @@ function ExamForm({ exam }) {
               </p>
               {exam && (
                 <Link className="text-link block mt-4" to={`/admin/questions?exam_id=${exam.id}`}>
-                  Manage this examination's questions
+                  Manage this exam's questions
                 </Link>
               )}
             </section>
@@ -481,18 +481,18 @@ function ExamForm({ exam }) {
               className="btn btn-primary"
               disabled={busy || isSubmitting || uncertain}
             >
-              {busy ? 'Saving…' : 'Save examination'}
+              {busy ? 'Saving…' : 'Save exam'}
             </button>
           </div>
         </fieldset>
       </form>
       <Modal
         open={!!pending}
-        title="Save a published examination?"
+        title="Save a published exam?"
         onClose={() => !busy && setPending(null)}
       >
         <p>
-          This makes the examination available according to its schedule and attempt rules. Check
+          This makes the exam available according to its schedule and attempt rules. Check
           its question set and marking settings before proceeding.
         </p>
         <div className="modal-actions">
@@ -500,7 +500,7 @@ function ExamForm({ exam }) {
             Review settings
           </button>
           <button className="btn btn-primary" disabled={busy} onClick={() => save(pending)}>
-            {busy ? 'Saving…' : 'Save published examination'}
+            {busy ? 'Saving…' : 'Save published exam'}
           </button>
         </div>
       </Modal>

@@ -15,6 +15,8 @@ import { Sidebar, Topbar, MobileBottomNav } from '../components/shared/Navigatio
 import { EmptyState } from '../components/shared/Patterns';
 import { Drawer } from '../components/ui/index.js';
 import { useSession } from '../store/session';
+import { displayName } from '../utils/presentation';
+import { ExamNotifications, useExamNotifications } from '../features/student/ExamNotifications';
 
 const studentItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -44,7 +46,7 @@ function useWorkspace() {
   const session = useSession((state) => state.session);
   const navigate = useNavigate();
   return {
-    user: session?.user,
+    user: session?.user ? { ...session.user, name: displayName(session.user.name) } : null,
     signOut: () => {
       useSession.getState().clear();
       navigate('/login', { replace: true });
@@ -54,6 +56,7 @@ function useWorkspace() {
 export function StudentLayout() {
   const { user, signOut } = useWorkspace();
   const [notifications, setNotifications] = useState(false);
+  const notices = useExamNotifications(user?.id, notifications);
   return (
     <div className="cep portal-workspace portal-student">
       <FocusMain />
@@ -65,6 +68,7 @@ export function StudentLayout() {
         user={user}
         onSignOut={signOut}
         onNotifications={() => setNotifications(true)}
+        notificationCount={notices.unread}
       />
       <nav className="portal-student-nav portal-container" aria-label="Student navigation">
         {studentItems.map(({ to, label, icon: Icon }) => (
@@ -82,17 +86,9 @@ export function StudentLayout() {
         open={notifications}
         onOpenChange={setNotifications}
         title="Notifications"
-        description="Examination announcements and updates."
+        description="Exam announcements and updates."
       >
-        <EmptyState
-          title="Your latest examinations"
-          description="Check your exam list for the latest schedules and availability."
-          action={
-            <Link to="/exams" className="portal-text-link" onClick={() => setNotifications(false)}>
-              Browse examinations
-            </Link>
-          }
-        />
+        <ExamNotifications resource={notices.resource} onNavigate={() => setNotifications(false)} />
       </Drawer>
     </div>
   );
@@ -141,7 +137,7 @@ export function AdminLayout() {
         open={mobile}
         onOpenChange={setMobile}
         title="Administration"
-        description="Manage your examination workspace."
+        description="Manage your exam workspace."
       >
         <nav className="portal-drawer-links" aria-label="Administrator mobile navigation">
           {adminItems.map(({ to, label }) => (
@@ -188,7 +184,7 @@ export function ExamLayout() {
     <div className="cep portal-workspace portal-exam">
       <FocusMain />
       <a className="skip-link" href="#main">
-        Skip to examination
+        Skip to exam
       </a>
       <main id="main" tabIndex={-1} className="portal-exam-main">
         <Outlet />

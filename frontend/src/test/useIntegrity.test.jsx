@@ -46,7 +46,7 @@ function Harness({ active = true }) {
         <span>{integrity.fullscreenError}</span>
         <button onClick={() => integrity.queue.flush().catch(() => {})}>Sync</button>
       </div>
-      <div data-testid="outside">Outside examination</div>
+      <div data-testid="outside">Outside exam</div>
     </>
   );
 }
@@ -62,7 +62,7 @@ describe('browser activity listeners', () => {
     expect(post.mock.calls[0][2].events).toHaveLength(1);
     expect(post.mock.calls[0][2].events[0].event_type).toBe('tab_hidden');
   });
-  it('blocks copy/cut/paste/context-menu only inside an active examination', () => {
+  it('blocks copy/cut/paste/context-menu only inside an active exam', () => {
     render(<Harness />);
     for (const name of ['copy', 'cut', 'paste', 'contextmenu']) {
       const inside = new Event(name, { bubbles: true, cancelable: true });

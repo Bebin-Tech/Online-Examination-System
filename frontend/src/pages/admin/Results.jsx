@@ -107,7 +107,7 @@ export function AdminResults() {
       <form className="panel report-filters mb-6" onSubmit={apply}>
         <div className="form-grid report-grid">
           <Field
-            label="Search Student or examination"
+            label="Search Student or exam"
             type="search"
             maxLength={100}
             value={draft.search}
@@ -163,7 +163,7 @@ export function AdminResults() {
               ['score', 'Score'],
               ['percentage', 'Percentage'],
               ['student_name', 'Student name'],
-              ['exam_title', 'Examination'],
+              ['exam_title', 'Exam'],
             ].map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -230,7 +230,7 @@ export function AdminResults() {
                   <thead>
                     <tr>
                       <th>Student</th>
-                      <th>Examination</th>
+                      <th>Exam</th>
                       <th>Submitted</th>
                       <th>Score</th>
                       <th>Outcome</th>

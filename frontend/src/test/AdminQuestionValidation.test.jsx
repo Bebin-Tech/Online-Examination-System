@@ -10,9 +10,9 @@ vi.mock('../components/admin/AdminUI', async (importOriginal) => ({
   ...(await importOriginal()),
   ExamPicker: ({ value, onChange }) => (
     <label>
-      Examination
+      Exam
       <select value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="1">QA examination</option>
+        <option value="1">QA exam</option>
       </select>
     </label>
   ),

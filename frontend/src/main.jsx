@@ -53,7 +53,7 @@ async function startApp() {
             {import.meta.env.VITE_ADMIN_PREVIEW === 'true'
               ? 'Sample administrator workspace · Records are illustrative. Changes are not saved.'
               : import.meta.env.VITE_EXAM_PREVIEW === 'true'
-                ? 'Sample examination · Answers stay in this preview tab. No live requests are sent.'
+                ? 'Sample exam · Answers stay in this preview tab. No live requests are sent.'
                 : 'Sample workspace · All student records are illustrative. Changes are not saved.'}
           </div>
         )}

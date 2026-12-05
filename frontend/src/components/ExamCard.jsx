@@ -50,7 +50,7 @@ export function ExamCard({ exam }) {
         className={`btn ${exam.can_resume ? 'btn-primary' : 'btn-outline'} w-full mt-4`}
         to={exam.can_resume ? `/attempts/${exam.active_attempt_id}` : `/exams/${exam.id}`}
       >
-        {exam.can_resume ? 'Resume examination' : 'View examination'}
+        {exam.can_resume ? 'Resume exam' : 'View exam'}
       </Link>
     </article>
   );

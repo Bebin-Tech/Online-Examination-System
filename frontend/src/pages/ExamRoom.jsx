@@ -266,11 +266,11 @@ export function ExamRoom() {
   if (state.loading)
     return (
       <div className="exam-loading">
-        <p className="portal-eyebrow">YOUR EXAMINATION WORKSPACE</p>
-        <h1>Restoring your examination.</h1>
+        <p className="portal-eyebrow">YOUR EXAM WORKSPACE</p>
+        <h1>Restoring your exam.</h1>
         <p>Loading the server’s saved answers and remaining time.</p>
         <Card>
-          <LoadingSkeleton label="Restoring your saved examination" rows={5} />
+          <LoadingSkeleton label="Restoring your saved exam" rows={5} />
         </Card>
       </div>
     );
@@ -285,7 +285,7 @@ export function ExamRoom() {
     return (
       <div className="exam-loading">
         <ErrorState
-          title="The examination could not be displayed"
+          title="The exam could not be displayed"
           error={{
             message: 'No questions were returned. Reload to check the server’s attempt state.',
           }}
@@ -310,7 +310,7 @@ export function ExamRoom() {
         <div className="exam-header-inner">
           <div className="exam-header-title">
             <span className="portal-eyebrow">
-              <ShieldCheck size={14} /> EXAMINATION IN PROGRESS · ATTEMPT {attempt.attempt_number}
+              <ShieldCheck size={14} /> EXAM IN PROGRESS · ATTEMPT {attempt.attempt_number}
             </span>
             <h1>{attempt.exam.title}</h1>
           </div>
@@ -536,7 +536,7 @@ export function ExamRoom() {
           <aside className="exam-navigation-column">
             <Card>
               <div className="exam-nav-heading">
-                <span className="portal-eyebrow">YOUR EXAMINATION</span>
+                <span className="portal-eyebrow">YOUR EXAM</span>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -557,7 +557,7 @@ export function ExamRoom() {
                 loading={submitting}
                 onClick={() => setConfirm(true)}
               >
-                Submit examination
+                Review and submit
               </Button>
               <p className="exam-sidebar-note">
                 Your selected answers on marked questions are included when you submit.
@@ -598,7 +598,7 @@ export function ExamRoom() {
           if (!submitting) setConfirm(open);
         }}
         className="exam-dialog"
-        title="Submit your examination?"
+        title="Submit your exam?"
         description="You cannot change your answers after submission."
         footer={
           <>
@@ -631,12 +631,12 @@ export function ExamRoom() {
         className="exam-dialog"
         title="Keep your focus here."
         description="This activity is recorded for instructor review; it does not automatically change your grade."
-        footer={<Button onClick={() => setWarning('')}>Continue examination</Button>}
+        footer={<Button onClick={() => setWarning('')}>Continue exam</Button>}
       >
         <p className="exam-dialog-copy">{warning}</p>
         <p className="exam-dialog-copy">
           Recorded focus warnings: {integrity.loaded ? integrity.warningCount : 'syncing'}. Your
-          examination timer continues while this message is open.
+          exam timer continues while this message is open.
         </p>
       </Dialog>
       <Dialog
@@ -645,7 +645,7 @@ export function ExamRoom() {
           if (!open && !leaving) blocker.reset?.();
         }}
         className="exam-dialog"
-        title="Leave this examination?"
+        title="Leave this exam?"
         description="Your timer will continue. Pending answers must save before you leave."
         footer={
           <>

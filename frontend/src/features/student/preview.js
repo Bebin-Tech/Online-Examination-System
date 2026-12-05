@@ -31,7 +31,7 @@ export function previewExams() {
   return names.map((title, index) => ({
     id: index + 1,
     title,
-    description: `Build a clearer understanding of ${subjects[index].toLowerCase()} with a focused examination.`,
+    description: `Build a clearer understanding of ${subjects[index].toLowerCase()} with a focused exam.`,
     instructions:
       'Read every question carefully. Select one answer per question. Review your choices before submitting.',
     duration_minutes: 30,

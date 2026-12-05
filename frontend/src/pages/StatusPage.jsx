@@ -47,7 +47,7 @@ export function RouteError() {
         <div className="portal-status-card">
           <span className="portal-eyebrow">LET’S TRY THAT AGAIN</span>
           <h1>This page needs a moment.</h1>
-          <p>Reload to try again. Answers already saved to the examination server remain stored.</p>
+          <p>Reload to try again. Answers already saved to the exam server remain stored.</p>
           <div className="portal-status-actions">
             <Button onClick={() => window.location.reload()}>Reload page</Button>
             <Button asChild variant="secondary">

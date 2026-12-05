@@ -100,7 +100,7 @@
 }
 .student-section-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 24px;
@@ -937,5 +937,97 @@
   }
   .student-result-page a[href]::after {
     content: none;
+  }
+}
+
+.student-next-exam {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  background: linear-gradient(120deg, hsl(var(--primary) / 0.08), hsl(var(--accent) / 0.06));
+}
+.student-next-exam > div {
+  min-width: 0;
+}
+.student-next-exam h2 {
+  margin: 8px 0;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.student-next-exam p {
+  color: hsl(var(--muted-foreground));
+  font-size: 14px;
+}
+.student-stat-link {
+  display: block;
+  min-width: 0;
+  border-radius: 16px;
+  color: inherit;
+  text-decoration: none;
+}
+.student-stat-link .ui-card {
+  height: 100%;
+}
+.student-stat-link:hover .ui-card {
+  border-color: hsl(var(--primary));
+}
+.student-section-heading > a {
+  margin-bottom: 2px;
+}
+.student-empty-submission {
+  display: block;
+  color: hsl(var(--warning-foreground));
+  background: hsl(var(--warning));
+  border-radius: 8px;
+  padding: 2px 8px;
+  font-size: 12px;
+  width: fit-content;
+}
+.student-subject-business-studies {
+  color: hsl(var(--chart-4));
+  background: hsl(var(--chart-4) / 0.1);
+}
+.student-subject-taxation {
+  color: hsl(var(--warning-foreground));
+  background: hsl(var(--warning));
+}
+.student-subject-auditing {
+  color: hsl(var(--foreground));
+  background: hsl(var(--muted));
+}
+.student-subject-banking {
+  color: hsl(var(--success-foreground));
+  background: hsl(var(--success));
+}
+.student-exam-notifications {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+  display: grid;
+  gap: 16px;
+}
+.student-exam-notifications li {
+  display: grid;
+  gap: 8px;
+  border-bottom: 1px solid hsl(var(--border));
+  padding-bottom: 16px;
+}
+.student-exam-notifications a {
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+.student-exam-notifications span {
+  font-size: 14px;
+  color: hsl(var(--muted-foreground));
+}
+@media (max-width: 600px) {
+  .student-next-exam {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .student-next-exam h2 {
+    font-size: 20px;
   }
 }

@@ -212,7 +212,7 @@ it('validates wizard steps and submits a full draft through the existing endpoin
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   expect(screen.getByRole('heading', { name: 'Review and publish' })).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Save examination' }));
+  await user.click(screen.getByRole('button', { name: 'Save exam' }));
   await screen.findByRole('heading', { name: 'Draft saved' });
   expect(post).toHaveBeenCalledWith(
     '/admin/exams',
@@ -279,7 +279,7 @@ it('uses controlled server sorting without locally reordering result rows', asyn
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('Zoe');
 });
 
-it('requires confirmation and copies only selected bank questions to the chosen examination', async () => {
+it('requires confirmation and copies only selected bank questions to the chosen exam', async () => {
   const source = adminFixtures().questions[0];
   const onComplete = vi.fn();
   const user = userEvent.setup();
@@ -292,8 +292,8 @@ it('requires confirmation and copies only selected bank questions to the chosen 
   );
   post.mockResolvedValue({ question: { id: 70 } });
   mount(<BankBulkActions selected={[1]} onComplete={onComplete} />);
-  await waitFor(() => expect(screen.getByLabelText('Add to examination')).toBeEnabled());
-  await user.selectOptions(screen.getByLabelText('Add to examination'), '2');
+  await waitFor(() => expect(screen.getByLabelText('Add to exam')).toBeEnabled());
+  await user.selectOptions(screen.getByLabelText('Add to exam'), '2');
   await user.click(screen.getByRole('button', { name: 'Add selected questions' }));
   expect(post).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Confirm question copies' }));

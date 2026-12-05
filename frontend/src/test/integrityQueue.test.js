@@ -30,7 +30,7 @@ function fixture() {
     },
   };
 }
-describe('retry-safe examination activity queue', () => {
+describe('retry-safe exam activity queue', () => {
   it('records only event IDs/types and restores unconfirmed events after refresh', () => {
     const { queue, transport, storage } = fixture();
     queue.record('tab_hidden', 'Return to the exam.');

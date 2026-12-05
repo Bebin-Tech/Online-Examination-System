@@ -45,9 +45,9 @@ try {
   pass('Sign-in loads the real empty-performance dashboard');
   await page.setViewportSize({ width: 1440, height: 1000 }); await screenshot('dashboard-desktop');
   await page.goto(`${base}/exams/1`);
-  await page.getByRole('button', { name: 'Start examination', exact: true }).click();
+  await page.getByRole('button', { name: 'Start exam', exact: true }).click();
   const startResponse = page.waitForResponse((response) => response.url().endsWith('/exams/1/start') && response.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Begin examination' }).click();
+  await page.getByRole('button', { name: 'Begin exam' }).click();
   const startBody = await (await startResponse).json();
   expect(JSON.stringify(startBody)).not.toContain('correct_option_id');
   expect(JSON.stringify(startBody)).not.toContain('explanation');
@@ -91,8 +91,8 @@ try {
   await page.unroute('**/attempts/*/answer');
   await page.getByRole('button', { name: 'Retry save / connection' }).click();
   await expect(page.getByText('All answers saved')).toBeVisible(); pass('A failed save retains unsaved choices and succeeds on explicit retry');
-  await page.getByRole('button', { name: 'Submit examination', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Submit your examination?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Review and submit', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Submit your exam?' })).toBeVisible();
   await page.getByRole('button', { name: 'Save and submit' }).click();
   await expect(page).toHaveURL(/\/result$/);
   await expect(page.getByRole('heading', { name: 'Answer review' })).toBeVisible();
@@ -106,8 +106,8 @@ try {
   if (!args.includes('--database=student_ui_smoke')) throw new Error('Refusing to adjust any non-test database.');
   execFileSync(mysql, args, { input: "SET SESSION time_zone='+00:00'; UPDATE exams SET ends_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 12 SECOND) WHERE id=3;", encoding: 'utf8' });
   await page.goto(`${base}/exams/3`);
-  await page.getByRole('button', { name: 'Start examination', exact: true }).click();
-  await page.getByRole('button', { name: 'Begin examination' }).click();
+  await page.getByRole('button', { name: 'Start exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Begin exam' }).click();
   await expect(page).toHaveURL(/\/attempts\/\d+$/);
   await page.getByRole('radio').first().check();
   await expect(page).toHaveURL(/\/result$/, { timeout: 22000 });

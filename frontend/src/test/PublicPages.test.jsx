@@ -162,7 +162,7 @@ it('toggles password visibility without submitting or losing its value', async (
   expect(screen.getByLabelText('Password', { exact: true })).toHaveValue('Example test value');
   expect(post).not.toHaveBeenCalled();
 });
-it('keeps examination routes free of application navigation', () => {
+it('keeps exam routes free of application navigation', () => {
   useSession.setState({ session: { user: { name: 'Test Student', role: 'student' } } });
   render(
     <ThemeProvider>
@@ -171,7 +171,7 @@ it('keeps examination routes free of application navigation', () => {
           [
             {
               element: <Layout />,
-              children: [{ path: '/attempts/4', element: <h1>Active examination</h1> }],
+              children: [{ path: '/attempts/4', element: <h1>Active exam</h1> }],
             },
           ],
           { initialEntries: ['/attempts/4'] },
@@ -179,7 +179,7 @@ it('keeps examination routes free of application navigation', () => {
       />
     </ThemeProvider>,
   );
-  expect(screen.getByRole('heading', { name: 'Active examination' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Active exam' })).toBeInTheDocument();
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Open profile menu' })).not.toBeInTheDocument();
 });

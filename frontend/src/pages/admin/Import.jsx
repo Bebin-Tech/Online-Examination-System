@@ -54,7 +54,7 @@ export function AdminImport() {
   }
   async function upload(mode) {
     if (!exam || !file || file.size > 2097152) {
-      setError(new Error('Choose an examination and a CSV file up to 2 MB.'));
+      setError(new Error('Choose an exam and a CSV file up to 2 MB.'));
       return;
     }
     setBusy(true);
@@ -256,7 +256,7 @@ export function AdminImport() {
         onClose={() => !busy && setConfirm(false)}
       >
         <p>
-          Add {preview?.row_count} questions to examination #{exam}? The server revalidates every
+          Add {preview?.row_count} questions to exam #{exam}? The server revalidates every
           row against current exam settings before committing the complete import.
         </p>
         <div className="modal-actions">

@@ -46,7 +46,7 @@ describe('controlled dialog keyboard focus', () => {
       await waitFor(() => expect(opener).toHaveFocus());
     },
   );
-  it('honors an examination-specific focus destination', async () => {
+  it('honors an exam-specific focus destination', async () => {
     const user = userEvent.setup();
     function Example() {
       const heading = useRef(null);
@@ -104,7 +104,7 @@ it('updates the tab title on navigation and keeps record IDs and query strings o
   );
   expect(document.title).toBe('Student dashboard | Commerce Exam Portal');
   await user.click(screen.getByRole('link', { name: 'See result' }));
-  expect(document.title).toBe('Examination result | Commerce Exam Portal');
+  expect(document.title).toBe('Exam result | Commerce Exam Portal');
   expect(document.title).not.toMatch(/202|private/);
   expect(routeTitle('/admin/questions/9/edit')).toBe('Edit question');
   expect(routeTitle('/unrecognized')).toBe('Page not found');

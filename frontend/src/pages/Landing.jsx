@@ -31,7 +31,7 @@ const subjects = [
 const faqs = [
   [
     'When does my exam timer start?',
-    'Your timer starts when you begin an examination. Read the instructions, check the duration and pass mark, then start when you’re ready. The server keeps the official time.',
+    'Your timer starts when you begin an exam. Read the instructions, check the duration and pass mark, then start when you’re ready. The server keeps the official time.',
   ],
   [
     'Can I continue after refreshing the page?',
@@ -39,7 +39,7 @@ const faqs = [
   ],
   [
     'When can I see my results?',
-    'Results are graded by the server after submission. You can review your score and the answers made available by your examination settings.',
+    'Results are graded by the server after submission. You can review your score and the answers made available by your exam settings.',
   ],
   [
     'What happens if my connection drops?',
@@ -202,7 +202,7 @@ export function Landing() {
             [
               ShieldCheck,
               'Confidence in the process.',
-              'Secure account access, server-side timing and grading keep the examination process consistent.',
+              'Secure account access, server-side timing and grading keep the exam process consistent.',
             ],
           ].map(([Icon, title, description], index) => (
             <Reveal key={title} delay={index * 0.03} className="portal-feature">
@@ -264,7 +264,7 @@ export function Landing() {
           {[
             [
               'Find your focus',
-              'Create your account and explore available examinations across your commerce subjects.',
+              'Create your account and explore available exams across your commerce subjects.',
             ],
             [
               'Put it into practice',

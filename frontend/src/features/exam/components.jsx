@@ -5,7 +5,7 @@ export function SaveIndicator({ state, online }) {
   const message = state.conflict
     ? 'Save conflict — review required'
     : state.submitting
-      ? 'Submitting your examination…'
+      ? 'Submitting your exam…'
       : state.saving
         ? 'Saving answers…'
         : state.saveError
@@ -71,10 +71,10 @@ export function SubmissionSummary({ total, answered, reviewed, dirty }) {
 }
 export function ActivityStatus({ integrity, active }) {
   return (
-    <section className="exam-activity" aria-label="Examination activity">
+    <section className="exam-activity" aria-label="Exam activity">
       <div className="exam-activity-heading">
         <ShieldCheck size={18} />
-        <strong>A focused examination</strong>
+        <strong>A focused exam</strong>
         <Badge tone="neutral">
           {integrity.loaded
             ? `${integrity.warningCount} warning${integrity.warningCount === 1 ? '' : 's'}`

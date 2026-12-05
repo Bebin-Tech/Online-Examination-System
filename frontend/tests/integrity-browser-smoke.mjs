@@ -47,11 +47,11 @@ try {
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto(`${base}/exams/2`);
   await expect(page.getByText(/Tab changes, fullscreen exits/)).toBeVisible();
-  await page.getByRole('button', { name: 'Start examination', exact: true }).click();
-  await page.getByRole('button', { name: 'Begin examination', exact: true }).click();
+  await page.getByRole('button', { name: 'Start exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Begin exam', exact: true }).click();
   await expect(page).toHaveURL(/\/attempts\/\d+$/);
   const attempt = page.url().match(/attempts\/(\d+)/)[1];
-  await expect(page.getByRole('region', { name: 'Examination activity' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Exam activity' })).toBeVisible();
   const prompt = page.locator('.question-prompt');
   for (const type of ['copy', 'cut', 'paste', 'contextmenu']) {
     const prevented = await prompt.evaluate((element, eventType) => {
@@ -137,7 +137,7 @@ try {
   await page.reload();
   await expect.poll(async () => (await summary()).counts.paste_blocked).toBe(2);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Examination activity' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Exam activity' })).toBeVisible();
   expect((await summary()).counts.paste_blocked).toBe(2);
   await page.setViewportSize({ width: 375, height: 812 });
   await expect
@@ -151,7 +151,7 @@ try {
     'An offline event survives refresh and is acknowledged once, with a responsive warning panel',
   );
   await page.getByRole('radio').first().check();
-  await page.getByRole('button', { name: 'Submit examination', exact: true }).click();
+  await page.getByRole('button', { name: 'Review and submit', exact: true }).click();
   await page.getByRole('button', { name: 'Save and submit', exact: true }).click();
   await expect(page).toHaveURL(/\/result$/);
   await expect(page.getByRole('heading', { name: 'Answer review' })).toBeVisible();
@@ -167,7 +167,7 @@ try {
   await login(process.env.UI_ADMIN_EMAIL, process.env.UI_ADMIN_PASSWORD);
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto(`${base}/admin/results/${attempt}`);
-  await expect(page.getByRole('heading', { name: 'Recorded examination activity' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Recorded exam activity' })).toBeVisible();
   await expect(page.getByText('Copy or cut blocked', { exact: true })).toBeVisible();
   await expect(
     page.getByText('Browser-reported signals are context for review.', { exact: false }),

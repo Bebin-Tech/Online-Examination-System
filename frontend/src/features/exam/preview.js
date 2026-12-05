@@ -152,7 +152,7 @@ export function installExamPreview() {
   }
   function response(config, data) {
     return {
-      data: { success: true, data, message: 'Sample examination response.', errors: null },
+      data: { success: true, data, message: 'Sample exam response.', errors: null },
       status: 200,
       statusText: 'OK',
       headers: {},
@@ -245,9 +245,9 @@ export function installExamPreview() {
     }
     if (method === 'get' && path === '/attempts/202/result') {
       if (state.status === 'in_progress')
-        throw failure(config, 409, 'Submit the sample examination before reviewing answers.');
+        throw failure(config, 409, 'Submit the sample exam before reviewing answers.');
       return response(config, grade());
     }
-    throw failure(config, 404, 'This request is outside the sample examination.');
+    throw failure(config, 404, 'This request is outside the sample exam.');
   };
 }

@@ -48,7 +48,7 @@ client.interceptors.response.use(undefined, (error) => {
     error.response?.data?.message ||
     (error.code === 'ECONNABORTED'
       ? 'The request timed out. Check your connection and retry.'
-      : 'Could not reach the examination server. Check your connection and retry.');
+      : 'Could not reach the exam server. Check your connection and retry.');
   return Promise.reject(error);
 });
 export async function api(method, url, data, config = {}) {

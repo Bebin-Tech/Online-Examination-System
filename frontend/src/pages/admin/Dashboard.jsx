@@ -38,7 +38,7 @@ export function AdminDashboard() {
         title="A clear view. A confident next step."
         action={
           <Button asChild>
-            <Link to="/admin/exams/new">Create examination</Link>
+            <Link to="/admin/exams/new">Create exam</Link>
           </Button>
         }
       >
@@ -73,12 +73,7 @@ export function AdminDashboard() {
             <div className="admin-kpis">
               {[
                 [UsersRound, 'Students', data.students.pagination.total, 'All registered students'],
-                [
-                  BookOpen,
-                  'Examinations',
-                  data.exams.pagination.total,
-                  'All catalogued examinations',
-                ],
+                [BookOpen, 'Exams', data.exams.pagination.total, 'All catalogued exams'],
                 [
                   Award,
                   'Completed attempts',
@@ -97,7 +92,7 @@ export function AdminDashboard() {
                   CheckCircle2,
                   'Pass rate',
                   data.stats.pass_rate == null ? '—' : `${number(data.stats.pass_rate)}%`,
-                  `${data.stats.passed_attempts} passed attempts`,
+                  `${data.stats.passed_attempts} passed attempt${Number(data.stats.passed_attempts) === 1 ? '' : 's'}`,
                 ],
               ].map(([icon, label, value, note]) => (
                 <StatCard key={label} icon={icon} label={label} value={value} note={note} />
@@ -127,8 +122,8 @@ export function AdminDashboard() {
               />
               <ChartCard
                 kind="bar"
-                title="Average score by examination"
-                description="Up to 100 examinations with the most completed attempts."
+                title="Average score by exam"
+                description="Up to 100 exams with the most completed attempts."
                 data={data.stats.attempts_per_exam.map((item) => ({
                   name: item.exam_title,
                   value: Number(item.average_percentage),
@@ -139,15 +134,15 @@ export function AdminDashboard() {
               <Card className="admin-quick-links">
                 <span className="portal-eyebrow">MAKE ROOM FOR PROGRESS</span>
                 <h2>Your next steps.</h2>
-                <p>Keep your question sets clear and your examinations ready.</p>
+                <p>Keep your question sets clear and your exams ready.</p>
                 <Link to="/admin/questions">Manage the question bank</Link>
                 <Link to="/admin/analytics">Explore difficulty & score analysis</Link>
                 <Link to="/admin/results">Review results and activity</Link>
               </Card>
               <ChartCard
                 kind="bar"
-                title="Attempts by examination"
-                description="Completed attempts across the applied filters; up to 100 examinations."
+                title="Attempts by exam"
+                description="Completed attempts across the applied filters; up to 100 exams."
                 data={data.stats.attempts_per_exam.map((item) => ({
                   name: item.exam_title,
                   value: Number(item.attempts),

@@ -124,7 +124,9 @@ describe('Student dashboard and catalogue', () => {
       await screen.findByRole('heading', { name: 'Your progress starts here' }),
     ).toBeInTheDocument();
     expect(screen.getAllByText('—')).toHaveLength(3);
-    expect(screen.getByRole('heading', { name: 'A little room to prepare' })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('heading', { name: 'No exams open right now' }).length,
+    ).toBeGreaterThan(0);
   });
   it('offers retry after a failed dashboard load', async () => {
     get.mockRejectedValueOnce(new Error('Connection interrupted'));
@@ -155,7 +157,7 @@ describe('Student dashboard and catalogue', () => {
       url === '/exams' ? list([], params.page) : null,
     );
     const router = mount(<Exams />, '/exams?page=3', '/exams');
-    await screen.findByRole('heading', { name: 'No matching examinations' });
+    await screen.findByRole('heading', { name: 'No matching exams' });
     await userEvent.selectOptions(screen.getByLabelText('Subject'), 'Banking');
     await waitFor(() => expect(router.state.location.search).toBe('?subject=Banking'));
   });
@@ -182,19 +184,19 @@ describe('Student dashboard and catalogue', () => {
       session: { ...session(), access_token: 'replacement-test-token' },
     });
     mount(<ExamDetails />, '/exams/1', '/exams/:id');
-    const start = await screen.findByRole('button', { name: 'Start examination' });
+    const start = await screen.findByRole('button', { name: 'Start exam' });
     expect(start).toBeDisabled();
-    await user.click(screen.getByRole('checkbox', { name: /I agree to the examination rules/ }));
+    await user.click(screen.getByRole('checkbox', { name: /I agree to the exam rules/ }));
     await user.click(start);
     expect(post).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Begin examination' }));
+    await user.click(screen.getByRole('button', { name: 'Begin exam' }));
     expect(await screen.findByRole('heading', { name: 'Attempt started' })).toBeInTheDocument();
     expect(post).toHaveBeenCalledExactlyOnceWith('/exams/1/start');
     expect(useSession.getState().session.access_token).toBe('replacement-test-token');
   });
   it('resumes an existing attempt without consuming another start request', async () => {
     mount(<ExamDetails />, '/exams/2', '/exams/:id');
-    const resume = await screen.findByRole('link', { name: 'Resume examination' });
+    const resume = await screen.findByRole('link', { name: 'Resume exam' });
     await userEvent.click(resume);
     expect(await screen.findByRole('heading', { name: 'Attempt resumed' })).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
@@ -202,20 +204,16 @@ describe('Student dashboard and catalogue', () => {
   it('keeps unavailable exams disabled after agreeing to rules', async () => {
     mount(<ExamDetails />, '/exams/5', '/exams/:id');
     await screen.findByRole('button', { name: 'Not open yet' });
-    await userEvent.click(
-      screen.getByRole('checkbox', { name: /I agree to the examination rules/ }),
-    );
+    await userEvent.click(screen.getByRole('checkbox', { name: /I agree to the exam rules/ }));
     expect(screen.getByRole('button', { name: 'Not open yet' })).toBeDisabled();
     expect(post).not.toHaveBeenCalled();
   });
   it('disables starting when the browser reports offline', async () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     mount(<ExamDetails />, '/exams/1', '/exams/:id');
-    await screen.findByRole('button', { name: 'Start examination' });
-    await userEvent.click(
-      screen.getByRole('checkbox', { name: /I agree to the examination rules/ }),
-    );
-    expect(screen.getByRole('button', { name: 'Start examination' })).toBeDisabled();
+    await screen.findByRole('button', { name: 'Start exam' });
+    await userEvent.click(screen.getByRole('checkbox', { name: /I agree to the exam rules/ }));
+    expect(screen.getByRole('button', { name: 'Start exam' })).toBeDisabled();
     expect(screen.getByText('Offline')).toBeInTheDocument();
     online.mockRestore();
   });
@@ -225,7 +223,7 @@ describe('Student results and account settings', () => {
   it('shows server-paginated results and scopes sorting to the displayed page', async () => {
     mount(<Results />);
     expect(
-      await screen.findByRole('table', { name: 'Completed examination attempts' }),
+      await screen.findByRole('table', { name: 'Completed exam attempts' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Sorting applies to the current page.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Score', exact: true }));
@@ -237,7 +235,7 @@ describe('Student results and account settings', () => {
   it('never exposes an answer review for an unsubmitted attempt', async () => {
     get.mockRejectedValue({ status: 409, message: 'Attempt is active' });
     mount(<ResultDetails />, '/attempts/101/result', '/attempts/:id/result');
-    expect(await screen.findByRole('link', { name: 'Resume examination' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Resume exam' })).toHaveAttribute(
       'href',
       '/attempts/101',
     );
@@ -254,10 +252,7 @@ describe('Student results and account settings', () => {
     expect(screen.getByText('Correct answer')).toBeInTheDocument();
     expect(screen.getByText('Your answer')).toBeInTheDocument();
     expect(summary).toHaveTextContent('-0.25 marks');
-    expect(screen.getByRole('link', { name: 'Retake examination' })).toHaveAttribute(
-      'href',
-      '/exams/1',
-    );
+    expect(screen.getByRole('link', { name: 'Retake exam' })).toHaveAttribute('href', '/exams/1');
   });
   it('expands current review answers for printing then restores their closed state', async () => {
     mount(<ResultDetails />, '/attempts/101/result', '/attempts/:id/result');
