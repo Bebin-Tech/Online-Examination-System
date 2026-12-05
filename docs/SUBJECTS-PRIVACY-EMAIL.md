@@ -46,3 +46,13 @@ Before declaring email active: verify the sender/domain and current free quota, 
 Run PHP unit tests from `backend` using `php vendor/bin/phpunit`. From `frontend`, run `npm test -- --maxWorkers=2`, `npm run lint`, `npm run test:deploy`, then an audited `npm run build:vercel` with the production `VITE_API_BASE_URL`, followed by `npm run test:ui-build`. Live Resend delivery remains a separate account-configuration acceptance check.
 
 References: [Railway outbound networking](https://docs.railway.com/networking/outbound-networking), [Resend sending domains](https://resend.com/docs/dashboard/domains/introduction), [Resend API keys](https://resend.com/docs/dashboard/api-keys/introduction).
+
+## Release acceptance — 5 December 2026
+
+Commit `02943b9` was pushed to GitHub main. The existing Railway API deployment `b2c90d82-42ac-4d7b-a322-68a26bd414a3` succeeded with the additive migration and readiness check. Vercel serves the new leaderboard module and `/leaderboard` hard refresh returns HTTP 200. Neither hosting plan was upgraded.
+
+Verification passed: 346 isolated HTTP/database/CLI checks; 60 PHP unit tests (144 assertions); 203 React tests; ESLint; PHP syntax/PSR-12 checks for changed source; 7 deployment checks; audited release build and UI artifact checks (largest chunk 446.07 kB). The 320px browser review of privacy settings and leaderboard empty state showed no horizontal document overflow; the original viewport was restored.
+
+The live disposable Student #4 verified login, Accountancy/Economics metadata on list and detail, persisted opt-in then opt-out on profile reload, authenticated leaderboard access and safe public row fields. It created no attempts and was left opted out. Positive ranking inclusion and removal with actual completed results were verified in the isolated MySQL suite. Existing students, credentials, attempts and grades were not changed by these live checks.
+
+Real email delivery remains pending sign-in to the owner's existing Resend account, sender/key configuration and inbox acceptance. Manual recovery stays active until those steps pass. No API key, password or reset token is included in this report.
