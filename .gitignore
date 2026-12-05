@@ -22,3 +22,4 @@ backend/storage/pdf/*
 backend/storage/mail-queue/*
 !backend/storage/mail-queue/.gitkeep
 *.log
+tmp/pdfs/
