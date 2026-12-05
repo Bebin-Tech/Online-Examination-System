@@ -38,6 +38,10 @@ final class MailService
             (new ResendMailer($this->config))->send($email, $mail->Subject, $mail->Body, $token);
             return;
         }
+        if ($this->config->string('MAIL_TRANSPORT') === 'brevo') {
+            (new BrevoMailer($this->config))->send($email, $mail->Subject, $mail->Body, $token);
+            return;
+        }
         if ($this->config->string('MAIL_TRANSPORT', 'file') === 'file') {
             if ($this->config->isProduction()) {
                 throw new RuntimeException('File mail is disabled in production.');

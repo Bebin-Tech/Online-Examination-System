@@ -49,8 +49,8 @@ final class Config
             throw new InvalidArgumentException('FRONTEND_URL must be a trusted absolute HTTP(S) URL.');
         }
         $transport = $this->string('MAIL_TRANSPORT', 'file');
-        if (!in_array($transport, ['file', 'smtp', 'resend', 'manual'], true)) {
-            throw new InvalidArgumentException('MAIL_TRANSPORT must be file, smtp, resend, or manual.');
+        if (!in_array($transport, ['file', 'smtp', 'resend', 'brevo', 'manual'], true)) {
+            throw new InvalidArgumentException('MAIL_TRANSPORT must be file, smtp, resend, brevo, or manual.');
         }
         if ($this->isProduction() && ($transport === 'file' || $parts['scheme'] !== 'https')) {
             throw new InvalidArgumentException(
@@ -65,6 +65,9 @@ final class Config
             && !preg_match('/^re_[a-zA-Z0-9_-]{16,256}$/D', $this->string('RESEND_API_KEY'))
         ) {
             throw new InvalidArgumentException('Configure a valid private RESEND_API_KEY for HTTPS mail.');
+        }
+        if ($transport === 'brevo' && !preg_match('/^[a-zA-Z0-9_-]{32,512}$/D', $this->string('BREVO_API_KEY'))) {
+            throw new InvalidArgumentException('Configure a valid private BREVO_API_KEY for HTTPS mail.');
         }
         if (!in_array($this->string('SMTP_ENCRYPTION', 'tls'), ['tls', 'smtps'], true)) {
             throw new InvalidArgumentException('SMTP_ENCRYPTION must be tls or smtps.');

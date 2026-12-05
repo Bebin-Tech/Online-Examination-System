@@ -102,12 +102,14 @@ def main() -> None:
         print(f"PASS {count:02d}: {label}", flush=True)
 
     def sql(statement: str, database: bool = True) -> str:
-        # A file avoids intermittent Windows mysql stdout pipe truncation on large JSON rows.
+        # File-backed stdin/stdout avoid intermittent Windows mysql pipe truncation.
         output = runtime / "query-output.txt"
-        with output.open("wb") as stream:
+        source = runtime / "query-input.sql"
+        source.write_text("SET SESSION time_zone = '+00:00';\n" + statement + "\n", encoding="utf-8")
+        with source.open("rb") as source_stream, output.open("wb") as stream:
             result = subprocess.run(cli + (["--database=exam_auth_smoke"] if database else []),
-                                    input="SET SESSION time_zone = '+00:00';\n" + statement,
-                                    stdout=stream, stderr=subprocess.PIPE, encoding="utf-8", timeout=30)
+                                    stdin=source_stream, stdout=stream, stderr=subprocess.PIPE,
+                                    encoding="utf-8", timeout=30)
         if result.returncode != 0:
             # Test statements never contain credentials; still keep full diagnostics private.
             (runtime / "sql-error.log").write_text(result.stderr, encoding="utf-8")
