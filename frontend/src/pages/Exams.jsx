@@ -30,6 +30,7 @@ import {
   PendingNotice,
   ResourceState,
   StudentExamCard,
+  ExamSubjectTags,
   availabilityLabels,
 } from '../features/student/components';
 import { date, number, subjects } from '../utils/format';
@@ -38,29 +39,32 @@ import { useToasts } from '../store/toasts';
 
 function ExamFacts({ exam }) {
   return (
-    <dl className="student-facts">
-      {[
-        ['Duration', `${exam.duration_minutes} minutes`],
-        ['Questions', exam.question_count],
-        ['Maximum marks', number(exam.max_score)],
-        ['Pass mark', `${number(exam.pass_percentage)}%`],
-        ['Marks per question', `${number(exam.marks_per_question)} unless overridden`],
-        [
-          'Negative marking',
-          exam.negative_marking_enabled
-            ? `${number(exam.negative_marks)} per wrong answer`
-            : 'None',
-        ],
-        ['Opens', date(exam.starts_at)],
-        ['Closes', date(exam.ends_at)],
-        ['Attempts remaining', `${exam.attempts_remaining} of ${exam.attempt_limit}`],
-      ].map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <ExamSubjectTags exam={exam} />
+      <dl className="student-facts">
+        {[
+          ['Duration', `${exam.duration_minutes} minutes`],
+          ['Questions', exam.question_count],
+          ['Maximum marks', number(exam.max_score)],
+          ['Pass mark', `${number(exam.pass_percentage)}%`],
+          ['Marks per question', `${number(exam.marks_per_question)} unless overridden`],
+          [
+            'Negative marking',
+            exam.negative_marking_enabled
+              ? `${number(exam.negative_marks)} per wrong answer`
+              : 'None',
+          ],
+          ['Opens', date(exam.starts_at)],
+          ['Closes', date(exam.ends_at)],
+          ['Attempts remaining', `${exam.attempts_remaining} of ${exam.attempt_limit}`],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 function DetailDrawer({ id, onClose }) {

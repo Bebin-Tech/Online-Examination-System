@@ -132,6 +132,11 @@ final class StudentController
         return new Response($this->catalog->stats($request->user));
     }
 
+    public function leaderboard(Request $request): Response
+    {
+        return new Response($this->catalog->leaderboard($request->user, Query::read(['page', 'per_page'])));
+    }
+
     private function emptyBody(Request $request): void
     {
         if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 || isset($_SERVER['CONTENT_TYPE'])) {

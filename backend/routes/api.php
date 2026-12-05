@@ -38,6 +38,7 @@ return static function (
     $router->add('GET', '/attempts/{id}/result', [$student, 'result'], $studentOnly);
     $router->add('GET', '/my-results', [$student, 'results'], $studentOnly);
     $router->add('GET', '/my-stats', [$student, 'stats'], $studentOnly);
+    $router->add('GET', '/leaderboard', [$student, 'leaderboard'], $studentOnly);
     $adminOnly = [$middleware->role('admin')];
     $router->add('GET', '/admin/exams', [$admin, 'exams'], $adminOnly);
     $router->add('POST', '/admin/exams', [$admin, 'createExam'], $adminOnly);

@@ -12,6 +12,7 @@ export function routeTitle(path) {
     '/exams': 'Explore exams',
     '/results': 'My results',
     '/profile': 'Profile and settings',
+    '/leaderboard': 'Leaderboard',
     '/account': 'Account settings',
     '/403': 'Access restricted',
     '/admin': 'Administrator overview',

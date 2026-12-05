@@ -31,6 +31,7 @@ export function previewExams() {
   return names.map((title, index) => ({
     id: index + 1,
     title,
+    subjects: [subjects[index]],
     description: `Build a clearer understanding of ${subjects[index].toLowerCase()} with a focused exam.`,
     instructions:
       'Read every question carefully. Select one answer per question. Review your choices before submitting.',
@@ -197,6 +198,16 @@ export function installStudentPreview() {
         config,
       );
     const params = config.params || {};
+    if (path === '/leaderboard')
+      return envelope(
+        {
+          items: [],
+          pagination: { page: 1, per_page: 20, total: 0, total_pages: 0 },
+          opted_in: false,
+          your_rank: null,
+        },
+        config,
+      );
     if (path === '/exams' || path === '/my-results') {
       let items = mode === 'empty' ? [] : path === '/exams' ? previewExams() : previewResults();
       if (params.availability)

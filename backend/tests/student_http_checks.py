@@ -64,6 +64,9 @@ def run_student_checks(php, environment, call, sql, check):
     status, listing = request("GET", "/exams")
     check(status == 200 and listing["pagination"]["total"] == 3, "published exam catalog is paginated")
     check(not (private_keys(listing) & forbidden), "catalog excludes all grading secrets")
+    for exam in listing["items"]:
+        expected = sql(f"SELECT DISTINCT subject FROM questions WHERE exam_id={exam['id']} AND is_active=1 AND deleted_at IS NULL ORDER BY subject;").splitlines()
+        check(exam["subjects"] == expected and request("GET", f"/exams/{exam['id']}")[1]["exam"]["subjects"] == expected, "list and detail include every active subject")
     check(request("GET", "/exams?subject=Banking")[1]["pagination"]["total"] == 1, "catalog filters by question subject")
     check(request("GET", "/exams?availability=upcoming")[1]["items"][0]["id"] == 2, "upcoming schedule filter")
     check(request("GET", "/exams?search=Accountancy")[1]["pagination"]["total"] == 1, "catalog title search")
@@ -284,3 +287,25 @@ def run_student_checks(php, environment, call, sql, check):
     check(request("POST", "/exams/33/start", {})[0] == 409
           and sql(f"SELECT status FROM attempts WHERE id={final_slot};") == "expired",
           "failed restart still commits expiration of the prior active attempt")
+
+    check(call("GET", "/leaderboard")[0] == 401, "leaderboard requires sign-in")
+    check(request("GET", "/leaderboard", actor=encoded.stdout)[0] == 403, "leaderboard is Student-only")
+    check(request("GET", "/leaderboard?per_page=21")[0] == 422, "leaderboard page size is bounded")
+    board = request("GET", "/leaderboard")[1]
+    check(board["items"] == [] and board["your_rank"] is None and not board["opted_in"], "existing and new students default to private")
+    for invalid in ["true", 1, None, [], {}]:
+        check(request("PATCH", "/auth/me", {"leaderboard_opt_in": invalid})[0] == 422, "consent requires an explicit JSON boolean")
+    check(request("PATCH", "/auth/me", {"leaderboard_opt_in": True})[1]["user"]["leaderboard_opt_in"], "student can explicitly opt in")
+    check(request("GET", "/auth/me")[1]["user"]["leaderboard_opt_in"], "consent persists on profile reload")
+    board = request("GET", "/leaderboard")[1]
+    row = board["items"][0]
+    check(board["your_rank"] == 1 and row["is_you"] and board["pagination"]["total"] == 1, "opted-in student with final results joins ranking")
+    check(set(row) == {"rank", "display_name", "attempts", "average_percentage", "best_percentage", "is_you"}, "public ranking exposes no email, ID or academic answers")
+    expected_average = sql(f"SELECT CAST(ROUND(AVG(percentage),2) AS DECIMAL(5,2)) FROM attempts WHERE user_id={user_id} AND status IN ('submitted','expired');")
+    check(row["average_percentage"] == expected_average, "ranking uses completed and timed-out attempts only")
+    check(request("GET", "/leaderboard?page=2&per_page=1")[1]["items"] == [], "leaderboard honors server pagination")
+    sql(f"UPDATE users SET is_active=0 WHERE id={user_id};")
+    check(request("GET", "/leaderboard", actor=other_token)[1]["items"] == [], "inactive consenting students are hidden")
+    sql(f"UPDATE users SET is_active=1 WHERE id={user_id};")
+    check(not request("PATCH", "/auth/me", {"leaderboard_opt_in": False})[1]["user"]["leaderboard_opt_in"], "student can withdraw consent")
+    check(request("GET", "/leaderboard", actor=other_token)[1]["items"] == [], "withdrawal removes ranking immediately for other viewers")

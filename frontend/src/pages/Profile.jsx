@@ -1,9 +1,10 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Link } from 'react-router-dom';
 import { LockKeyhole, ShieldCheck, UserRound } from 'lucide-react';
 import { api, post } from '../api/client';
-import { Avatar, Badge, Button, Card, Input } from '../components/ui/index.js';
+import { Avatar, Badge, Button, Card, Checkbox, Input } from '../components/ui/index.js';
 import { ThemePreference } from '../components/shared/Navigation';
 import { PageHeading } from '../features/student/components';
 import { PasswordField, PasswordStrength } from '../features/auth/PasswordField';
@@ -14,6 +15,26 @@ import { date, formError } from '../utils/format';
 
 export function Profile() {
   const session = useSession((state) => state.session);
+  const privacy = useForm({
+    resolver: zodResolver(z.object({ leaderboard_opt_in: z.boolean() })),
+    defaultValues: { leaderboard_opt_in: session.user.leaderboard_opt_in === true },
+  });
+  async function savePrivacy(values) {
+    try {
+      const { user } = await api('PATCH', '/auth/me', values);
+      useSession.getState().mergeSession({ user });
+      privacy.reset({ leaderboard_opt_in: user.leaderboard_opt_in });
+      useToasts
+        .getState()
+        .add(
+          user.leaderboard_opt_in
+            ? 'Leaderboard sharing enabled.'
+            : 'Your profile is hidden from leaderboards.',
+        );
+    } catch (error) {
+      formError(error, privacy.setError);
+    }
+  }
   const profile = useForm({
     resolver: zodResolver(z.object({ name })),
     defaultValues: { name: session.user.name },
@@ -68,6 +89,39 @@ export function Profile() {
       </Card>
       <div className="student-profile-grid">
         <div className="student-profile-column">
+          {session.user.role === 'student' && (
+            <Card>
+              <h2>Leaderboard privacy</h2>
+              <p className="student-description">
+                Participation is optional and off by default. Your institution can still access your
+                academic records.
+              </p>
+              <form
+                className="student-form"
+                onSubmit={privacy.handleSubmit(savePrivacy)}
+                noValidate
+              >
+                {privacy.formState.errors.root && (
+                  <p role="alert" className="ui-callout ui-tone-danger">
+                    {privacy.formState.errors.root.message}
+                  </p>
+                )}
+                <Checkbox
+                  label="Show me on leaderboards"
+                  description="Share my display name, average score, best score and completed attempt count with other signed-in students. I can turn this off at any time."
+                  {...privacy.register('leaderboard_opt_in')}
+                />
+                <Button
+                  type="submit"
+                  disabled={!privacy.formState.isDirty}
+                  loading={privacy.formState.isSubmitting}
+                >
+                  Save privacy preference
+                </Button>
+                <Link to="/leaderboard">View leaderboard</Link>
+              </form>
+            </Card>
+          )}
           <Card>
             <div className="student-section-heading">
               <h2>Personal details</h2>

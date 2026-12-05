@@ -145,8 +145,13 @@ def run_admin_checks(php, environment, call, sql, check, runtime, admin_token):
     stats = request("GET", f"/admin/stats?exam_id={exam_id}")[1]
     check(stats["completed_attempts"] == 1 and stats["pass_rate"] == "100.00" and stats["average_score"] == "6.00",
           "Admin dashboard defines average score and pass rate over final attempts")
+    check(stats["top_performers"] == [], "admin leaderboard also respects default privacy without hiding report totals")
+    request("PATCH", "/auth/me", {"leaderboard_opt_in": True}, student_token)
+    stats = request("GET", f"/admin/stats?exam_id={exam_id}")[1]
     check(stats["attempts_per_exam"][0]["attempts"] == 1 and stats["top_performers"][0]["student_id"] == student_id,
           "dashboard returns chart data and top performers")
+    request("PATCH", "/auth/me", {"leaderboard_opt_in": False}, student_token)
+    check(request("GET", f"/admin/stats?exam_id={exam_id}")[1]["top_performers"] == [], "withdrawal hides admin leaderboard entry")
     empty = request("GET", "/admin/stats?exam_id=99999999")[1]
     check(empty["completed_attempts"] == 0 and empty["average_score"] is None and empty["pass_rate"] is None, "empty reports use null averages and rates")
     status, csv_bytes, headers = call("GET", f"/admin/results/export?exam_id={exam_id}&format=csv", token=admin_token, download=True)

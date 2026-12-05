@@ -102,14 +102,17 @@ def main() -> None:
         print(f"PASS {count:02d}: {label}", flush=True)
 
     def sql(statement: str, database: bool = True) -> str:
-        result = subprocess.run(cli + (["--database=exam_auth_smoke"] if database else []),
-                                input="SET SESSION time_zone = '+00:00';\n" + statement,
-                                capture_output=True, encoding="utf-8", timeout=30)
+        # A file avoids intermittent Windows mysql stdout pipe truncation on large JSON rows.
+        output = runtime / "query-output.txt"
+        with output.open("wb") as stream:
+            result = subprocess.run(cli + (["--database=exam_auth_smoke"] if database else []),
+                                    input="SET SESSION time_zone = '+00:00';\n" + statement,
+                                    stdout=stream, stderr=subprocess.PIPE, encoding="utf-8", timeout=30)
         if result.returncode != 0:
             # Test statements never contain credentials; still keep full diagnostics private.
             (runtime / "sql-error.log").write_text(result.stderr, encoding="utf-8")
             raise RuntimeError("Test database operation failed; inspect .local diagnostics.")
-        return result.stdout.strip()
+        return output.read_text(encoding="utf-8").strip()
 
     def call(method: str, path: str, body=None, token=None, headers=None, raw=None, download=False, absolute=False):
         request_headers = {"Accept": "application/json"}
@@ -165,6 +168,13 @@ def main() -> None:
         wait_for_port(mysql_process, mysql_port)
         sql("CREATE DATABASE exam_auth_smoke CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;", False)
         sql((ROOT / "database/database.sql").read_text(encoding="utf-8"))
+        # Exercise the upgrade path from the previous release, then deployment replay.
+        sql("ALTER TABLE users DROP CHECK chk_users_leaderboard, DROP COLUMN leaderboard_opt_in;")
+        for _ in range(2):
+            migration = subprocess.run([args.php, "bin/migrate.php"], cwd=BACKEND, env=environment,
+                                       capture_output=True, text=True, timeout=25)
+            check(migration.returncode == 0, "additive privacy migration and replay succeed")
+        check(sql("SELECT COLUMN_DEFAULT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='leaderboard_opt_in';") == "0", "upgrade defaults existing accounts to private")
         php_process = subprocess.Popen([args.php, "-S", f"127.0.0.1:{http_port}", "-t", "public", "public/index.php"],
                                        cwd=BACKEND, env=environment, stdout=php_log, stderr=php_log)
         wait_for_port(php_process, http_port)

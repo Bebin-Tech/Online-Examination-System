@@ -11,6 +11,7 @@ import {
   PendingNotice,
   ResourceState,
   StudentExamCard,
+  ExamSubjectTags,
 } from '../features/student/components';
 import { performanceTrend, subjectPerformance } from '../features/student/metrics';
 import { date, number } from '../utils/format';
@@ -122,6 +123,7 @@ export function Dashboard() {
                 <div>
                   <Badge tone="warning">In progress</Badge>
                   <h2>{exam.title}</h2>
+                  <ExamSubjectTags exam={exam} />
                   <p>Continue your active attempt. Your original timer is still running.</p>
                 </div>
                 <Button asChild>
@@ -141,6 +143,7 @@ export function Dashboard() {
                     <div>
                       <span className="portal-eyebrow">NEXT OPEN EXAM</span>
                       <h2>{data.available.items[0].title}</h2>
+                      <ExamSubjectTags exam={data.available.items[0]} />
                       <p>
                         {data.available.items[0].duration_minutes} minutes ·{' '}
                         {data.available.items[0].question_count} questions · Pass mark{' '}

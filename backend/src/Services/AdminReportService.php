@@ -126,7 +126,7 @@ final class AdminReportService
             'SELECT a.user_id AS student_id,u.name AS student_name,COUNT(*) AS attempts,'
             . 'CAST(ROUND(AVG(a.percentage),2) AS DECIMAL(5,2)) AS average_percentage,'
             . 'MAX(a.percentage) AS best_percentage'
-            . $from . ' GROUP BY a.user_id,u.name '
+            . $from . ' AND u.leaderboard_opt_in=1 AND u.is_active=1 AND u.role=\'student\' GROUP BY a.user_id,u.name '
             . 'ORDER BY AVG(a.percentage) DESC,MAX(a.percentage) DESC,a.user_id LIMIT 10',
             $bindings
         )->fetchAll();

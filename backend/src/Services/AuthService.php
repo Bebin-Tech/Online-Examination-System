@@ -99,16 +99,33 @@ final class AuthService
 
     public function updateName(array $authenticated, string $name): array
     {
-        return $this->database->transaction(function (PDO $pdo) use ($authenticated, $name): array {
+        return $this->updateProfile($authenticated, $name);
+    }
+
+    public function updateProfile(array $authenticated, ?string $name = null, ?bool $leaderboardOptIn = null): array
+    {
+        return $this->database->transaction(function (PDO $pdo) use ($authenticated, $name, $leaderboardOptIn): array {
             $user = $this->current($authenticated);
-            $statement = $pdo->prepare('UPDATE users SET name = ? WHERE id = ?');
-            $statement->execute([$name, $user['id']]);
+            $fields = [];
+            if ($name !== null) {
+                $statement = $pdo->prepare('UPDATE users SET name = ? WHERE id = ?');
+                $statement->execute([$name, $user['id']]);
+                $fields[] = 'name';
+            }
+            if ($leaderboardOptIn !== null) {
+                if ($user['role'] !== 'student') {
+                    throw new ApiException(403, 'Only students can join the leaderboard.');
+                }
+                $statement = $pdo->prepare('UPDATE users SET leaderboard_opt_in=? WHERE id=?');
+                $statement->execute([(int) $leaderboardOptIn, $user['id']]);
+                $fields[] = 'leaderboard_opt_in';
+            }
             $this->audit->record(
                 (int) $user['id'],
                 'auth.profile_updated',
                 'user',
                 (int) $user['id'],
-                ['fields' => ['name']]
+                ['fields' => $fields]
             );
             return ['user' => User::publicProfile($this->users->byId((int) $user['id']))];
         });

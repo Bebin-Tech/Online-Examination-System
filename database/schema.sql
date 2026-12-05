@@ -13,6 +13,7 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('student', 'admin') NOT NULL DEFAULT 'student',
     is_active TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    leaderboard_opt_in TINYINT UNSIGNED NOT NULL DEFAULT 0,
     token_version INT UNSIGNED NOT NULL DEFAULT 0,
     last_login_at DATETIME(6) NULL,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -22,7 +23,8 @@ CREATE TABLE users (
     KEY idx_users_role_active (role, is_active, id),
     CONSTRAINT chk_users_name CHECK (CHAR_LENGTH(TRIM(name)) > 0),
     CONSTRAINT chk_users_email CHECK (CHAR_LENGTH(TRIM(email)) > 3),
-    CONSTRAINT chk_users_active CHECK (is_active IN (0, 1))
+    CONSTRAINT chk_users_active CHECK (is_active IN (0, 1)),
+    CONSTRAINT chk_users_leaderboard CHECK (leaderboard_opt_in IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE exams (

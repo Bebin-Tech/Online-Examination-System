@@ -7,6 +7,8 @@ import { Dashboard } from '../pages/Dashboard';
 import { Exams, ExamDetails } from '../pages/Exams';
 import { Results, ResultDetails } from '../pages/Results';
 import { Profile } from '../pages/Profile';
+import { Leaderboard } from '../pages/Leaderboard';
+import { StudentExamCard } from '../features/student/components';
 import { get, post, api } from '../api/client';
 import { useSession } from '../store/session';
 import {
@@ -93,6 +95,61 @@ beforeEach(() => {
 });
 
 describe('Student dashboard and catalogue', () => {
+  it('shows every subject on mixed exam cards', () => {
+    mount(
+      <StudentExamCard exam={{ ...previewExams()[0], subjects: ['Accountancy', 'Economics'] }} />,
+    );
+    expect(screen.getByText('Accountancy')).toBeInTheDocument();
+    expect(screen.getByText('Economics')).toBeInTheDocument();
+    expect(screen.queryByText('Mixed subjects')).not.toBeInTheDocument();
+  });
+  it('saves explicit privacy consent and withdrawal to the server', async () => {
+    api.mockImplementation(async (_method, _path, values) => ({
+      user: { ...previewUser, ...values },
+    }));
+    mount(<Profile />);
+    const user = userEvent.setup();
+    const sharing = screen.getByRole('checkbox', { name: /Show me on leaderboards/ });
+    expect(sharing).not.toBeChecked();
+    await user.click(sharing);
+    await user.click(screen.getByRole('button', { name: 'Save privacy preference' }));
+    await waitFor(() => expect(useSession.getState().session.user.leaderboard_opt_in).toBe(true));
+    expect(api).toHaveBeenLastCalledWith('PATCH', '/auth/me', { leaderboard_opt_in: true });
+    await user.click(sharing);
+    await user.click(screen.getByRole('button', { name: 'Save privacy preference' }));
+    await waitFor(() => expect(useSession.getState().session.user.leaderboard_opt_in).toBe(false));
+    expect(api).toHaveBeenLastCalledWith('PATCH', '/auth/me', { leaderboard_opt_in: false });
+  });
+  it('shows the full server leaderboard page and fetches the next page', async () => {
+    get.mockResolvedValue({
+      ...list(
+        Array.from({ length: 20 }, (_, index) => ({
+          rank: index + 1,
+          display_name: `Learner ${index + 1}`,
+          attempts: 2,
+          average_percentage: '75.00',
+          best_percentage: '90.00',
+          is_you: false,
+        })),
+        1,
+        25,
+        20,
+      ),
+      opted_in: false,
+      your_rank: null,
+    });
+    mount(<Leaderboard />, '/leaderboard', '/leaderboard');
+    expect(await screen.findByText('Learner 20')).toBeInTheDocument();
+    expect(screen.getByText(/Your profile is private/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() =>
+      expect(get).toHaveBeenLastCalledWith(
+        '/leaderboard',
+        { page: 2, per_page: 20 },
+        expect.any(AbortSignal),
+      ),
+    );
+  });
   it('uses the server best score and separately requests active attempts', async () => {
     mount(<Dashboard />);
     expect(await screen.findByText('93%')).toBeInTheDocument();

@@ -10,6 +10,7 @@ import {
   Settings,
   UserRound,
   UsersRound,
+  Trophy,
 } from 'lucide-react';
 import { Sidebar, Topbar, MobileBottomNav } from '../components/shared/Navigation';
 import { EmptyState } from '../components/shared/Patterns';
@@ -22,6 +23,7 @@ const studentItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/exams', label: 'Exams', icon: BookOpen },
   { to: '/results', label: 'My results', icon: BarChart3 },
+  { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/profile', label: 'Profile', icon: UserRound },
 ];
 const adminItems = [

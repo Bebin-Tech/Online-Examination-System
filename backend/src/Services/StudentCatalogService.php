@@ -62,6 +62,24 @@ final class StudentCatalogService
         $statement->bindValue(count($bindings) + 2, $id === null ? ($page - 1) * $perPage : 0, PDO::PARAM_INT);
         $statement->execute();
         $items = array_map([$this, 'publicExam'], $statement->fetchAll());
+        // One bounded query for the page; return only public subjects, never question/answer data.
+        if ($items !== []) {
+            $ids = array_column($items, 'id');
+            $subjects = $this->database->pdo()->prepare(
+                'SELECT DISTINCT exam_id,subject FROM questions WHERE exam_id IN ('
+                . implode(',', array_fill(0, count($ids), '?'))
+                . ') AND is_active=1 AND deleted_at IS NULL ORDER BY exam_id,subject'
+            );
+            $subjects->execute($ids);
+            $byExam = [];
+            foreach ($subjects->fetchAll() as $row) {
+                $byExam[(int) $row['exam_id']][] = $row['subject'];
+            }
+            foreach ($items as &$item) {
+                $item['subjects'] = $byExam[$item['id']] ?? [];
+            }
+            unset($item);
+        }
         if ($id !== null) {
             if ($items === []) {
                 throw new ApiException(404, 'Exam not found.');
@@ -141,6 +159,42 @@ final class StudentCatalogService
             : \App\Utils\Decimal::percentage($stats['passed_attempts'], $stats['completed_attempts']);
         return $stats + ['server_now' => Clock::iso(Clock::now($this->database->pdo())),
             'expirations_pending' => $pending];
+    }
+
+    public function leaderboard(array $user, array $query): array
+    {
+        $this->attempts->expireForStudent($user);
+        $page = Query::number($query, 'page', 1, 10000);
+        $perPage = Query::number($query, 'per_page', 20, 20);
+        $eligible = 'SELECT a.user_id,u.name,COUNT(*) AS attempts,'
+            . 'CAST(ROUND(AVG(a.percentage),2) AS DECIMAL(5,2)) AS average_percentage,'
+            . 'MAX(a.percentage) AS best_percentage FROM attempts a JOIN users u ON u.id=a.user_id '
+            . 'WHERE u.role=\'student\' AND u.is_active=1 AND u.leaderboard_opt_in=1 '
+            . 'AND a.status IN (\'submitted\',\'expired\') GROUP BY a.user_id,u.name';
+        $total = (int) $this->database->pdo()->query(
+            'SELECT COUNT(*) FROM (' . $eligible . ') participants'
+        )->fetchColumn();
+        $ranked = 'WITH eligible AS (' . $eligible . '), ranked AS (SELECT eligible.*,'
+            . 'ROW_NUMBER() OVER (ORDER BY average_percentage DESC,best_percentage DESC,user_id) AS position '
+            . 'FROM eligible) ';
+        $statement = $this->database->pdo()->prepare(
+            $ranked . 'SELECT * FROM ranked ORDER BY position LIMIT ? OFFSET ?'
+        );
+        $statement->bindValue(1, $perPage, PDO::PARAM_INT);
+        $statement->bindValue(2, ($page - 1) * $perPage, PDO::PARAM_INT);
+        $statement->execute();
+        $items = array_map(static fn (array $row): array => [
+            'rank' => (int) $row['position'], 'display_name' => $row['name'],
+            'attempts' => (int) $row['attempts'], 'average_percentage' => $row['average_percentage'],
+            'best_percentage' => $row['best_percentage'], 'is_you' => (int) $row['user_id'] === (int) $user['id'],
+        ], $statement->fetchAll());
+        $own = $this->database->pdo()->prepare($ranked . 'SELECT position FROM ranked WHERE user_id=?');
+        $own->execute([$user['id']]);
+        $ownRank = $own->fetchColumn();
+        return ['items' => $items, 'pagination' => Query::pagination($page, $perPage, $total),
+            'your_rank' => $ownRank === false ? null : (int) $ownRank,
+            'opted_in' => (bool) ($user['leaderboard_opt_in'] ?? false),
+            'server_now' => Clock::iso(Clock::now($this->database->pdo()))];
     }
 
     private function publicExam(array $exam): array

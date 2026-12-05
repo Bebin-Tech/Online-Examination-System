@@ -128,6 +128,10 @@ export function makeRouter() {
                       },
                       { path: '/results', lazy: page(() => import('../pages/Results'), 'Results') },
                       { path: '/profile', lazy: page(() => import('../pages/Profile'), 'Profile') },
+                      {
+                        path: '/leaderboard',
+                        lazy: page(() => import('../pages/Leaderboard'), 'Leaderboard'),
+                      },
                     ],
                   },
                 ],

@@ -64,6 +64,18 @@ export function SubjectTag({ subject }) {
     </Badge>
   );
 }
+export function ExamSubjectTags({ exam, fallback }) {
+  const subjects = [
+    ...new Set(exam.subjects?.length ? exam.subjects : [fallback || exam.subject || 'Commerce']),
+  ];
+  return (
+    <div className="flex flex-wrap gap-2" aria-label="Exam subjects">
+      {subjects.map((subject) => (
+        <SubjectTag key={subject} subject={subject} />
+      ))}
+    </div>
+  );
+}
 export function OpensIn({ startsAt, serverNow }) {
   const [sample, setSample] = useState(() => ({ source: serverNow, at: performance.now() }));
   const [tick, setTick] = useState(0);
@@ -94,17 +106,7 @@ export function StudentExamCard({ exam, subject, onDetails, serverNow, list = fa
   return (
     <Card className={`student-exam-card ${list ? 'student-exam-row' : ''}`}>
       <div className="student-exam-card-top">
-        <SubjectTag
-          subject={
-            subject ||
-            exam.subject ||
-            (exam.subjects?.length === 1
-              ? exam.subjects[0]
-              : exam.subjects?.length > 1
-                ? 'Mixed subjects'
-                : undefined)
-          }
-        />
+        <ExamSubjectTags exam={exam} fallback={subject} />
         <Badge tone={exam.can_resume ? 'warning' : exam.can_start ? 'success' : 'neutral'}>
           {availabilityLabels[exam.availability] || 'Unavailable'}
         </Badge>

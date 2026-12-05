@@ -24,6 +24,7 @@ try {
     if (array_diff($required, $tables) !== [] || array_diff($tables, $required) !== []) {
         throw new RuntimeException('Unexpected/partial schema. Operator review is required.');
     }
+    App\Config\SchemaUpdates::apply($pdo);
     $count = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role='admin' AND is_active=1")->fetchColumn();
     if ($count === 0) {
         $email = getenv('BOOTSTRAP_ADMIN_EMAIL');

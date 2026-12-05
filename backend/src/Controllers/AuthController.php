@@ -48,9 +48,22 @@ final class AuthController
     public function updateProfile(Request $request): Response
     {
         $data = $request->json();
-        Validator::only($data, ['name']);
+        Validator::only($data, ['name', 'leaderboard_opt_in']);
+        if ($data === []) {
+            Validator::fail(['profile' => ['Provide a name or leaderboard preference.']]);
+        }
+        if (
+            array_key_exists('leaderboard_opt_in', $data)
+            && (!is_bool($data['leaderboard_opt_in']) || $request->user['role'] !== 'student')
+        ) {
+            Validator::fail(['leaderboard_opt_in' => ['Use a boolean preference for a student account.']]);
+        }
         return new Response(
-            $this->auth->updateName($request->user, Validator::name($data['name'] ?? null)),
+            $this->auth->updateProfile(
+                $request->user,
+                array_key_exists('name', $data) ? Validator::name($data['name']) : null,
+                $data['leaderboard_opt_in'] ?? null
+            ),
             'Profile updated.'
         );
     }

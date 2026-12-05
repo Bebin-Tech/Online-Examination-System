@@ -41,6 +41,7 @@ final class User
     {
         return ['id' => (int) $user['id'], 'name' => $user['name'], 'email' => $user['email'],
             'role' => $user['role'], 'is_active' => (bool) $user['is_active'],
+            'leaderboard_opt_in' => (bool) ($user['leaderboard_opt_in'] ?? false),
             'created_at' => str_replace(' ', 'T', $user['created_at']) . 'Z'];
     }
 }
